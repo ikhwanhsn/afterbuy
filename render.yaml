@@ -1,0 +1,32 @@
+# Render Blueprint for the long-running worker (CoinGecko WebSocket + detectors + Telegram).
+# The web app deploys separately on Vercel (Root Directory: apps/web).
+services:
+  - type: worker
+    name: afterbuy-worker
+    runtime: node
+    plan: starter
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: pnpm --filter @afterbuy/worker start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: COINGECKO_REST_BASE
+        value: https://pro-api.coingecko.com/api/v3
+      - key: COINGECKO_WS_URL
+        value: wss://stream.coingecko.com/v1
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: MAX_POOLS_PER_USER
+        value: "50"
+      - key: RECORD_STREAM
+        value: "true"

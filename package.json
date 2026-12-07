@@ -1,0 +1,19 @@
+{
+  "name": "afterbuy",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @afterbuy/web dev",
+    "dev:worker": "pnpm --filter @afterbuy/worker dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @afterbuy/core db:generate",
+    "db:migrate": "pnpm --filter @afterbuy/core db:migrate",
+    "db:up": "docker start afterbuy-pg 2>/dev/null || docker run -d --name afterbuy-pg -e POSTGRES_USER=afterbuy -e POSTGRES_PASSWORD=afterbuy -e POSTGRES_DB=afterbuy -p 127.0.0.1:5434:5432 postgres:16-alpine"
+  }
+}

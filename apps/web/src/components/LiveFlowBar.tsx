@@ -1,0 +1,20 @@
+import { fmtUsd } from "@afterbuy/core";
+
+/** Buy vs sell USD volume in the rolling 5-minute window from OnchainPoolStats (held-token perspective). */
+export function LiveFlowBar({ buyUsd, sellUsd, buys, sells }: { buyUsd: number | null; sellUsd: number | null; buys?: number | null; sells?: number | null }) {
+  if (buyUsd == null || sellUsd == null) return <span className="text-xs text-muted">waiting for stream…</span>;
+  const total = buyUsd + sellUsd;
+  const buyPct = total > 0 ? (buyUsd / total) * 100 : 50;
+  return (
+    <div className="w-44">
+      <div className="flex h-2 overflow-hidden rounded-full bg-line">
+        <div className="bg-buy" style={{ width: `${total > 0 ? buyPct : 0}%` }} />
+        <div className="bg-sell" style={{ width: `${total > 0 ? 100 - buyPct : 0}%` }} />
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] tabular">
+        <span className="text-buy">{fmtUsd(buyUsd)}{buys != null ? ` · ${buys}` : ""}</span>
+        <span className="text-sell">{fmtUsd(sellUsd)}{sells != null ? ` · ${sells}` : ""}</span>
+      </div>
+    </div>
+  );
+}
