@@ -1,17 +1,26 @@
-# Render Blueprint for the long-running worker (CoinGecko WebSocket + detectors + Telegram).
+# Render Blueprint (free tier). The worker runs as a free web service with a /health endpoint;
+# .github/workflows/keepalive.yml pings it every 5 minutes so it does not sleep.
 # The web app deploys separately on Vercel (Root Directory: apps/web).
+databases:
+  - name: afterbuy-db
+    plan: free
+    region: singapore
 services:
-  - type: worker
+  - type: web
     name: afterbuy-worker
     runtime: node
-    plan: starter
+    plan: free
+    region: singapore
     buildCommand: corepack enable && pnpm install --frozen-lockfile
-    startCommand: pnpm --filter @afterbuy/worker start
+    startCommand: pnpm --filter @afterbuy/worker start:prod
+    healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: afterbuy-db
+          property: connectionString
       - key: COINGECKO_API_KEY
         sync: false
       - key: COINGECKO_REST_BASE

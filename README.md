@@ -5,7 +5,7 @@ Every tool checks a token *before* you buy. Afterbuy watches it *after* you buy:
 
 Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam Earn)
 
-- Live demo: `[placeholder]`
+- Live demo: https://afterbuy-rust.vercel.app
 - Demo video (≤ 3 min): `[placeholder]`
 
 > Data by Coingecko API · Not financial advice. Afterbuy never trades for you and never holds keys or funds.
@@ -57,8 +57,8 @@ DB integration tests run against `DATABASE_URL` and clean up after themselves.
 ### Deploy
 
 - **Web → Vercel.** Root Directory `apps/web`, enable "Include files outside the root directory", framework Next.js, install `pnpm install`. Set the shared + web env vars.
-- **Worker → Render** Background Worker via [`render.yaml`](render.yaml). Set the secret env vars in the dashboard.
-- **DB → Neon.** Put the pooled URL in `DATABASE_URL` for both; run `pnpm db:migrate` once.
+- **Worker → Render** free Web Service via [`render.yaml`](render.yaml). It runs migrations on start (`start:prod`) and serves `GET /health`; the free plan sleeps after 15 min without HTTP traffic, so [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pings it every 5 min (set the repo variable `WORKER_HEALTH_URL`). Set the secret env vars in the dashboard.
+- **DB → Render Postgres** (free). The worker uses the Internal URL; Vercel uses the External URL (allow external access in the database's Access Control).
 - Render's filesystem is ephemeral: raw recordings are for local capture. Export real incidents with `pnpm --filter @afterbuy/worker export-incident <alertId>` and commit them under `recordings/incidents/` so `/replay` ships with the web build.
 
 ## Architecture

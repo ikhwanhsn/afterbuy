@@ -1,5 +1,6 @@
 import { config as loadDotenv } from "dotenv";
 import { fileURLToPath } from "node:url";
+import { createServer } from "node:http";
 import path from "node:path";
 import { CoinGeckoRest } from "@afterbuy/core/server";
 import { closeDb, getDb, workerHeartbeat } from "@afterbuy/core/db";
@@ -89,8 +90,24 @@ async function main() {
   void engine.pollPools().then(() => engine.evaluate(true));
   void engine.pollHolders();
 
+  // Optional health endpoint. On hosts that require an HTTP port (e.g. a Render free web service),
+  // set PORT; an external ping to /health keeps the instance awake. Exposes no data beyond liveness counts.
+  const port = Number(process.env.PORT);
+  const server = Number.isFinite(port) && port > 0
+    ? createServer((req, res) => {
+        if (req.url === "/health" || req.url === "/") {
+          const s = engine.summary();
+          res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+          res.end(JSON.stringify({ ok: true, at: new Date().toISOString(), pools: s.pools, sockets: stream.stats().map((x) => x.state) }));
+        } else {
+          res.writeHead(404).end();
+        }
+      }).listen(port, () => log.info(`health endpoint on :${port}/health`))
+    : null;
+
   const shutdown = async (sig: string) => {
     log.info(`${sig}: shutting down`);
+    server?.close();
     timers.forEach(clearInterval);
     telegram?.stop();
     stream.close();

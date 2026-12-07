@@ -1,0 +1,16 @@
+# Keeps the free Render web service that runs the worker awake (free instances sleep after
+# 15 minutes without HTTP traffic; the CoinGecko WebSocket does not count as traffic).
+# Set the repository variable WORKER_HEALTH_URL, e.g. https://afterbuy-worker.onrender.com/health
+name: keepalive
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping worker health
+        if: ${{ vars.WORKER_HEALTH_URL != '' }}
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 60 "${{ vars.WORKER_HEALTH_URL }}"

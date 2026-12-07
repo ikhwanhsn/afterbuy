@@ -22,7 +22,7 @@ Sign-In With Solana (ed25519 message signature, single-use nonce), on-chain hold
 
 - [ ] Analyst key claimed at https://tally.so/r/4arjxO before 12 Dec 23:59 UTC
 - [ ] Public GitHub repo; `git log -p | grep -i key` shows no secrets; `.env` never committed
-- [ ] Web on Vercel, worker on Render, DB on Neon; `pnpm db:migrate` run against Neon
+- [ ] Web on Vercel, worker on Render (free web service + keepalive), DB on Render Postgres; migrations run on worker start
 - [ ] Worker running with `RECORD_STREAM=true` for a few days to capture real data
 - [ ] At least one real incident exported to `recordings/incidents/` and committed (for /replay)
 - [ ] Live URL and video URL in README; 2–4 real screenshots in `docs/screenshots/`

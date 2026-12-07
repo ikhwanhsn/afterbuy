@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "export-incident": "tsx src/exportIncident.ts"
+    "export-incident": "tsx src/exportIncident.ts",
+    "start:prod": "pnpm --filter @afterbuy/core db:migrate && tsx src/index.ts"
   },
   "dependencies": {
     "@afterbuy/core": "workspace:*",
