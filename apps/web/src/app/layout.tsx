@@ -25,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="flex items-center gap-5 text-sm text-muted">
                 <Link href="/dashboard" className="hover:text-white">Dashboard</Link>
                 <Link href="/replay" className="hover:text-white">Replay</Link>
+                <Link href="/roadmap" className="hover:text-white">Roadmap</Link>
               </div>
             </nav>
           </header>

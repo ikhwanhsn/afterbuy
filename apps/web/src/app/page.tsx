@@ -46,6 +46,14 @@ export default async function Home() {
           <Attribution />
         </div>
       </section>
+
+      <section className="panel flex flex-col items-start justify-between gap-4 p-6 md:flex-row md:items-center">
+        <div>
+          <h2 className="text-xl font-bold">Where Afterbuy goes next</h2>
+          <p className="text-muted">Harden the detectors on real data, reach holders in Telegram and on mobile, then follow CoinGecko on-chain data beyond Solana.</p>
+        </div>
+        <a href="/roadmap" className="btn btn-ghost shrink-0">See the roadmap</a>
+      </section>
     </div>
   );
 }

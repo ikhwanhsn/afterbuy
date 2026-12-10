@@ -22,6 +22,7 @@ Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam
 6. **Exit.** Jupiter quote → review (expected out, minimum out, price impact, CoinGecko reference price and the quote's deviation from it, route, slippage) → unsigned transaction → you sign in your wallet → Solscan link, alert marked resolved. Also as a Solana Action (Blink) from Telegram.
 7. **Share.** Every alert has a public incident page with the chart, detector numbers, raw evidence and what the holder did (truncated wallet).
 8. **Replay.** `/replay` runs recorded real CoinGecko stream data through the same detectors, so judges can see detection even when nothing dumps during review.
+9. **Roadmap.** `/roadmap` shows what shipped (each item linked to its code), live production counters read from the database, and the post-hackathon plan.
 
 ## Judge path
 
