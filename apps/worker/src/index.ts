@@ -105,6 +105,19 @@ async function main() {
       }).listen(port, () => log.info(`health endpoint on :${port}/health`))
     : null;
 
+  // Render's free plan sleeps a web service after 15 min without inbound HTTP traffic, and GitHub's cron
+  // runs far less often than scheduled. Ping our own public URL (it goes through Render's proxy, so it counts).
+  const selfUrl = process.env.RENDER_EXTERNAL_URL;
+  if (server && selfUrl) {
+    timers.push(
+      every(10 * 60_000, async () => {
+        const res = await fetch(`${selfUrl.replace(/\/$/, "")}/health`, { signal: AbortSignal.timeout(30_000) });
+        if (!res.ok) log.warn(`self-ping returned ${res.status}`);
+      }, "self-ping"),
+    );
+    log.info("self-ping every 10 min to stay awake");
+  }
+
   const shutdown = async (sig: string) => {
     log.info(`${sig}: shutting down`);
     server?.close();

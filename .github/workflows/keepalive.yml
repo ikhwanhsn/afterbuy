@@ -1,5 +1,5 @@
-# Keeps the free Render web service that runs the worker awake (free instances sleep after
-# 15 minutes without HTTP traffic; the CoinGecko WebSocket does not count as traffic).
+# Backup wake-up for the free Render web service that runs the worker. The worker also pings its own
+# RENDER_EXTERNAL_URL every 10 min (GitHub cron often runs hours apart, so it cannot be the only keepalive).
 # Set the repository variable WORKER_HEALTH_URL, e.g. https://afterbuy-worker.onrender.com/health
 name: keepalive
 on:
