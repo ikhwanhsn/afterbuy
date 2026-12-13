@@ -40,7 +40,7 @@ const phases: Phase[] = [
     title: "Harden: make every alert trustworthy",
     why: "A guardian is only useful if people believe it. Before adding features, prove the detectors on real data and remove every reason an alert could be late.",
     items: [
-      { t: "Always-on worker", d: "Move the stream worker from a free instance to an always-on one, so no alert waits on a cold start." },
+      { t: "Dedicated worker", d: "Move the stream worker from a shared server to its own instance, so it scales with the number of holders." },
       { t: "Detector scorecard", d: "Backtest every detector on recorded real CoinGecko streams and publish hit rate, false-positive rate and alert latency per detector, on this site." },
       { t: "Durable recordings", d: "Store raw stream recordings in object storage instead of the host's ephemeral disk, so every incident can be replayed later." },
       { t: "Threshold presets", d: "Conservative, balanced and degen presets on top of the per-user thresholds that already exist." },

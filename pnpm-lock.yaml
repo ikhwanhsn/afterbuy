@@ -92,6 +92,9 @@ importers:
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(postgres@4.2.0)
+      postgres:
+        specifier: ^4.2.0
+        version: 4.2.0
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -108,6 +111,9 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

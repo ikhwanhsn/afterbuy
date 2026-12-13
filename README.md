@@ -58,7 +58,8 @@ DB integration tests run against `DATABASE_URL` and clean up after themselves.
 ### Deploy
 
 - **Web → Vercel.** Root Directory `apps/web`, enable "Include files outside the root directory", framework Next.js, install `pnpm install`. Set the shared + web env vars.
-- **Worker → Render** free Web Service via [`render.yaml`](render.yaml). It runs migrations on start (`start:prod`) and serves `GET /health`; the free plan sleeps after 15 min without HTTP traffic, so [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pings it every 5 min (set the repo variable `WORKER_HEALTH_URL`). Set the secret env vars in the dashboard.
+- **Worker, option A: guest process (how the live demo is set up).** `pnpm --filter @afterbuy/worker build:guest <dir>` builds one self-contained file plus the SQL migrations. An existing Node server on the same private network runs it as a supervised child process with its own memory cap. It reads only `AFTERBUY_*` variables (e.g. `AFTERBUY_DATABASE_URL`), opens no port, and holds a Postgres lock so two instances never alert twice.
+- **Worker, option B: its own service** via [`render.yaml`](render.yaml). `start:prod` runs migrations, then serves `GET /health`. Use a paid plan for anything always-on: Render's free instance hours are shared by the whole workspace, and all free services are suspended when they run out.
 - **DB → Render Postgres** (free). The worker uses the Internal URL; Vercel uses the External URL (allow external access in the database's Access Control).
 - Render's filesystem is ephemeral: raw recordings are for local capture. Export real incidents with `pnpm --filter @afterbuy/worker export-incident <alertId>` and commit them under `recordings/incidents/` so `/replay` ships with the web build.
 

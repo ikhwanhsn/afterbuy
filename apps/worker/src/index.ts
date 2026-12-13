@@ -13,7 +13,8 @@ import { TelegramBot } from "./telegram";
 import { StreamManager } from "./wsClient";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-loadDotenv({ path: path.join(root, ".env"), quiet: true });
+// In guest mode the env is already final; a nearby .env would belong to the host.
+if (!process.env.WORKER_GUEST) loadDotenv({ path: path.join(root, ".env"), quiet: true });
 
 async function main() {
   const cfg = loadConfig();
@@ -91,7 +92,7 @@ async function main() {
   void engine.pollHolders();
 
   // Optional health endpoint. On hosts that require an HTTP port (e.g. a Render free web service),
-  // set PORT; an external ping to /health keeps the instance awake. Exposes no data beyond liveness counts.
+  // set PORT. Exposes no data beyond liveness counts.
   const port = Number(process.env.PORT);
   const server = Number.isFinite(port) && port > 0
     ? createServer((req, res) => {
@@ -104,19 +105,6 @@ async function main() {
         }
       }).listen(port, () => log.info(`health endpoint on :${port}/health`))
     : null;
-
-  // Render's free plan sleeps a web service after 15 min without inbound HTTP traffic, and GitHub's cron
-  // runs far less often than scheduled. Ping our own public URL (it goes through Render's proxy, so it counts).
-  const selfUrl = process.env.RENDER_EXTERNAL_URL;
-  if (server && selfUrl) {
-    timers.push(
-      every(10 * 60_000, async () => {
-        const res = await fetch(`${selfUrl.replace(/\/$/, "")}/health`, { signal: AbortSignal.timeout(30_000) });
-        if (!res.ok) log.warn(`self-ping returned ${res.status}`);
-      }, "self-ping"),
-    );
-    log.info("self-ping every 10 min to stay awake");
-  }
 
   const shutdown = async (sig: string) => {
     log.info(`${sig}: shutting down`);

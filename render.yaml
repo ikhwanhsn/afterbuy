@@ -1,5 +1,6 @@
-# Render Blueprint (free tier). The worker runs as a free web service with a /health endpoint;
-# .github/workflows/keepalive.yml pings it every 5 minutes so it does not sleep.
+# Render Blueprint for running the worker as its own service (README, Deploy, option B).
+# Free plan caveat: free instance hours are shared by the whole workspace; when they run out, every free
+# service is suspended until next month. Use a paid plan for an always-on worker.
 # The web app deploys separately on Vercel (Root Directory: apps/web).
 databases:
   - name: afterbuy-db
