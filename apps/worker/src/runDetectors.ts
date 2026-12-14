@@ -9,6 +9,7 @@ import {
   fmtPct,
   fmtUsd,
   fmtNum,
+  isRepeatedHolderExit,
   shouldAlert,
   type AlertBundle,
   type DetectorResult,
@@ -69,6 +70,8 @@ export class Engine {
   monitors = new Map<string, PoolMonitor>();
   registry = new Map<string, WatchedPool>();
   private lastAlert = new Map<string, { at: number; severity: Status }>();
+  /** Latest top-holder snapshot already alerted on, per audience and token (a token can have several watched pools). */
+  private alertedHolderSnapshot = new Map<string, number>();
   private alertStateUntil = new Map<string, number>();
   private dirty = new Set<string>();
   private lastSnapshotAt = new Map<string, number>();
@@ -104,6 +107,8 @@ export class Engine {
       void this.d.recorder.writeMeta(pool, { mint: wp.mint, side: wp.side, symbol: sym, title: `${sym ?? wp.mint.slice(0, 6)} · ${wp.name ?? pool.slice(0, 6)}` }).catch(() => {});
     }
     for (const pool of [...this.monitors.keys()]) if (!reg.has(pool)) this.monitors.delete(pool);
+    // A snapshot pair is replaced every hour, so anything older than two can never repeat.
+    for (const [k, at] of this.alertedHolderSnapshot) if (Date.now() - at > 2 * 60 * 60_000) this.alertedHolderSnapshot.delete(k);
   }
 
   alertStatePools(now = Date.now()): string[] {
@@ -201,14 +206,18 @@ export class Engine {
       if (ev.status === "ok") continue;
       anyFired = true;
       const key = `${a.id}:${pool}`;
+      const holderKey = `${a.id}:${wp.mint}`;
+      const repeated = () => isRepeatedHolderExit(ev.fired, m.holders.at(-1)?.at ?? null, this.alertedHolderSnapshot.get(holderKey) ?? null);
+      if (repeated()) continue;
       if (!shouldAlert(ev.status, this.lastAlert.get(key) ?? null, now, a.thresholds.debounceMin)) continue;
       // Before alerting, look for remove-liquidity events so the alert can name a cause if there is one.
       if (!this.liqUnsupported.has(pool)) {
         await this.pollLiquidity([pool], true);
         ev = m.evaluate(now, a.thresholds);
-        if (ev.status === "ok") continue;
+        if (ev.status === "ok" || repeated()) continue;
       }
       this.lastAlert.set(key, { at: now, severity: ev.status });
+      if (ev.fired.some((r) => r.detector === "holderExit")) this.alertedHolderSnapshot.set(holderKey, m.holders.at(-1)!.at);
       await this.createAlert(wp, a.watcher, m, ev.results, ev.status as Exclude<Status, "ok">, now).catch((e) => log.error("create alert failed", e));
     }
     if (anyFired) {

@@ -1,6 +1,6 @@
 import "server-only";
-import { and, count, desc, eq, gt, isNull } from "drizzle-orm";
-import { matchedScore, score, type AlertBundle, type DetectorId, type MatchedScore, type ScoreRow, type Severity, type Status } from "@afterbuy/core";
+import { and, count, desc, eq, getTableColumns, gt, isNull, sql } from "drizzle-orm";
+import { matchedScore, score, type DetectorId, type MatchedScore, type ScoreRow, type Severity, type Status } from "@afterbuy/core";
 import { alerts, poolState, priceOutcomes, publicPools, workerHeartbeat } from "@afterbuy/core/db";
 import { db } from "./db";
 
@@ -41,13 +41,15 @@ export interface Scorecard {
   baseline: ScoreRow;
 }
 
-const firedOf = (bundle: unknown) => (bundle as AlertBundle).detectors.filter((d) => d.fired).map((d) => d.detector);
+/** Picks the detector names in Postgres: the full bundles are large and this page needs nothing else from them. */
+const firedIds = sql<DetectorId[]>`jsonb_path_query_array(${alerts.bundle}, '$.detectors[*] ? (@.fired == true).detector')`;
+const { bundle: _bundle, ...alertColumns } = getTableColumns(alerts);
 
 async function computeScorecard(): Promise<Scorecard | null> {
   const d = db();
   const [measured, baseline] = await Promise.all([
     d
-      .select({ pool: priceOutcomes.poolAddress, at: priceOutcomes.at, change60Pct: priceOutcomes.change60Pct, worst60Pct: priceOutcomes.worst60Pct, severity: alerts.severity, bundle: alerts.bundle })
+      .select({ pool: priceOutcomes.poolAddress, at: priceOutcomes.at, change60Pct: priceOutcomes.change60Pct, worst60Pct: priceOutcomes.worst60Pct, severity: alerts.severity, fired: firedIds })
       .from(priceOutcomes)
       .innerJoin(alerts, eq(alerts.id, priceOutcomes.alertId))
       .where(isNull(alerts.userId))
@@ -60,10 +62,9 @@ async function computeScorecard(): Promise<Scorecard | null> {
   const all = matchedScore(measured, baseline);
   const base = score(baseline);
   if (!all || !base) return null;
-  const rows = measured.map((m) => ({ ...m, fired: firedOf(m.bundle) }));
-  const group = <K extends string>(keys: readonly K[], has: (r: (typeof rows)[number], k: K) => boolean) =>
+  const group = <K extends string>(keys: readonly K[], has: (r: (typeof measured)[number], k: K) => boolean) =>
     keys.flatMap((key) => {
-      const s = matchedScore(rows.filter((r) => has(r, key)), baseline);
+      const s = matchedScore(measured.filter((r) => has(r, key)), baseline);
       return s ? [{ key, ...s }] : [];
     });
   return {
@@ -92,7 +93,7 @@ async function load() {
   const [board, feed, [hb], [total], card] = await Promise.all([
     d.select().from(publicPools).leftJoin(poolState, eq(poolState.poolAddress, publicPools.poolAddress)).where(eq(publicPools.active, true)),
     d
-      .select({ a: alerts, outcome: priceOutcomes, imageUrl: publicPools.imageUrl })
+      .select({ a: alertColumns, fired: firedIds, outcome: priceOutcomes, imageUrl: publicPools.imageUrl })
       .from(alerts)
       .leftJoin(priceOutcomes, eq(priceOutcomes.alertId, alerts.id))
       .leftJoin(publicPools, eq(publicPools.poolAddress, alerts.poolAddress))
@@ -122,7 +123,7 @@ async function load() {
   return {
     pools,
     alerts: feed.map(
-      ({ a, outcome, imageUrl }): LiveAlert => ({
+      ({ a, fired, outcome, imageUrl }): LiveAlert => ({
         id: a.id,
         symbol: a.symbol,
         imageUrl,
@@ -130,7 +131,7 @@ async function load() {
         severity: a.severity as Severity,
         message: a.messageEn,
         detectedAt: a.detectedAt.toISOString(),
-        fired: firedOf(a.bundle),
+        fired,
         outcome: outcome ? { change60Pct: outcome.change60Pct, worst60Pct: outcome.worst60Pct } : null,
       }),
     ),

@@ -3,7 +3,7 @@
 import { config } from "dotenv";
 import { eq } from "drizzle-orm";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { alertEvidence, alerts, closeDb, getDb, holdings, poolState, users, wallets, watchedPools, type Db } from "@afterbuy/core/db";
 import type { CoinGeckoRest } from "@afterbuy/core/server";
 import { loadRegistry } from "../poolRegistry";
@@ -79,5 +79,36 @@ describe.skipIf(!process.env.DATABASE_URL)("Engine + Postgres", () => {
     engine.ingest({ receivedAt: new Date().toISOString(), src: "ws", source: "OnchainPoolStats", pool: POOL, data: { c: "G5", n: "solana", pa: POOL, m5: { b: 2, s: 31, by: 2, sl: 12, bvo: 1000, svo: 9100 }, h1: { svo: 24000, bvo: 20000 }, t: t + 7 } });
     await engine.evaluate(false);
     expect(await db.select().from(alerts).where(eq(alerts.userId, userId))).toHaveLength(1);
+  });
+
+  it("alerts once per holder exit, not once per debounce window", async () => {
+    if (!db || !userId) return;
+    const engine = new Engine({ db, cg: { liquidityEvents: async () => null } as unknown as CoinGeckoRest, recorder: new Recorder("/tmp/none", false), telegram: null, appUrl: "http://localhost:3000", llm: { apiKey: "", model: "" } });
+    engine.setRegistry(await loadRegistry(db, 50));
+    const holderAlerts = async () => (await db!.select().from(alerts).where(eq(alerts.userId, userId))).filter((a) => a.messageEn.includes("Top holder"));
+    const snapshot = (amount: number) =>
+      engine.ingest({
+        receivedAt: new Date().toISOString(), src: "rest", source: "GET /onchain/networks/solana/tokens/{address}/top_holders", pool: POOL,
+        data: { lastUpdatedAt: null, holders: [{ rank: 1, address: "HolderA", label: null, amount, percentage: 5, valueUsd: null }] },
+      });
+    const t0 = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"], now: t0 });
+    try {
+      snapshot(1000);
+      vi.setSystemTime(t0 + 60 * 60_000);
+      snapshot(100);
+      for (const min of [60, 76, 92, 108]) {
+        vi.setSystemTime(t0 + min * 60_000);
+        await engine.evaluate(true);
+      }
+      expect(await holderAlerts()).toHaveLength(1);
+      // The same holder sells again before the next snapshot: a new event, so a new alert.
+      vi.setSystemTime(t0 + 120 * 60_000);
+      snapshot(10);
+      await engine.evaluate(true);
+      expect(await holderAlerts()).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

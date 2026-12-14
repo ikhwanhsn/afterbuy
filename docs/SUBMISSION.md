@@ -6,7 +6,7 @@ Listing: Long Tail: Trading & Financial Markets with Coingecko Data. Deadline 15
 
 **Project name:** Afterbuy
 
-**One-line pitch:** A real-time guardian for the long-tail Solana tokens you already hold: live CoinGecko streams, exact-number alerts, and a one-tap exit you sign yourself.
+**One-line pitch:** A real-time guardian for the long-tail Solana tokens you already hold: know what is happening to them now, and what you would really get if you left now.
 
 **What role does Coingecko API play?**
 CoinGecko is the data core. The worker subscribes each holding's main pools to the OnchainPoolStats WebSocket channel; its m5 and h1 buy/sell volumes and seller counts drive the sell-takeover and sell-wave detectors and the live buy/sell bars. Pools in alert state also get OnchainTrade for evidence trades and price points. REST endpoints price holdings (onchain token_price), find each token's main pools (tokens/{address}/pools), poll price and reserve_in_usd for the price-breakdown and liquidity-leaving detectors (pools/multi), confirm remove-liquidity events (liquidity_events), diff top holders (top_holders), and chart incidents (pool OHLCV). The Analyst megafilter picks 40 live long-tail pools for a public board by a fixed rule, and 1-minute OHLCV measures what the price did in the hour after every alert, compared with ordinary moments in the same pools. That scorecard is public, good or bad. Every number in an alert is linked to the CoinGecko message or response it came from, with its UTC time, and the exit dialog compares the Jupiter quote against the CoinGecko reference price.

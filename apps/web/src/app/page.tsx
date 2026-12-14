@@ -26,7 +26,7 @@ function Intro() {
         You checked the token before you bought it. <span className="text-flare">Who is checking it now?</span>
       </h1>
       <p className="lede max-w-xl">
-        Afterbuy watches the long-tail Solana tokens you already hold. When sellers take over or liquidity leaves, you get the exact numbers and an exit you sign in your own wallet.
+        Afterbuy watches the long-tail Solana tokens you already hold. When sellers take over or liquidity leaves, you see exactly what is happening and what you would really get if you left now. You sign the exit yourself.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/live" className="btn btn-primary">See it live, no wallet needed</Link>

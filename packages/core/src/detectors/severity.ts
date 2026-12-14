@@ -27,6 +27,15 @@ export function combineSeverity(results: DetectorResult[]): Status {
   return rank >= 3 ? "exit-now" : rank === 2 ? "warning" : "watch";
 }
 
+/**
+ * A holder exit is one event: the difference between two hourly snapshots. The same pair stays current until the next
+ * snapshot, so without this check one sale would alert again after every debounce window.
+ * Only a lone repeat is dropped. If another detector fires too, the alert carries new information and still goes out.
+ */
+export function isRepeatedHolderExit(fired: DetectorResult[], snapshotAt: number | null, alertedSnapshotAt: number | null): boolean {
+  return fired.length === 1 && fired[0]!.detector === "holderExit" && snapshotAt !== null && snapshotAt === alertedSnapshotAt;
+}
+
 /** Debounce: suppress a repeat alert for a pool within debounceMin unless severity went up. */
 export function shouldAlert(
   next: Status,

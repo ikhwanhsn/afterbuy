@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_THRESHOLDS as T, resolveThresholds } from "../../types";
-import { combineSeverity, shouldAlert } from "../severity";
+import { DEFAULT_THRESHOLDS as T, resolveThresholds, type DetectorResult } from "../../types";
+import { combineSeverity, isRepeatedHolderExit, shouldAlert } from "../severity";
 import { holderExit } from "../holderExit";
 import { liquidityLeaving } from "../liquidityLeaving";
 import { priceBreakdown } from "../priceBreakdown";
@@ -151,6 +151,13 @@ describe("severity", () => {
     expect(shouldAlert("exit-now", last, 60_000, 15)).toBe(true);
     expect(shouldAlert("warning", last, 15 * 60_000, 15)).toBe(true);
     expect(shouldAlert("ok", null, 0, 15)).toBe(false);
+  });
+  it("treats one holder-snapshot pair as one event", () => {
+    const f = (detector: DetectorResult["detector"]): DetectorResult => ({ detector, fired: true, severity: "warning", metrics: {}, thresholds: {}, evidenceRefs: [] });
+    expect(isRepeatedHolderExit([f("holderExit")], 100, 100)).toBe(true);
+    expect(isRepeatedHolderExit([f("holderExit")], 100, null)).toBe(false);
+    expect(isRepeatedHolderExit([f("holderExit")], 200, 100)).toBe(false); // new snapshot, new event
+    expect(isRepeatedHolderExit([f("holderExit"), f("sellWave")], 100, 100)).toBe(false); // new information
   });
 });
 

@@ -22,6 +22,8 @@ const shipped: { t: string; d: string; href: string }[] = [
   { t: "User-signed exit", d: "Jupiter quote, full cost review, unsigned transaction, you sign. Also as a Solana Action (Blink).", href: `${REPO}/tree/main/apps/web/src/app/api/exit` },
   { t: "Telegram + Bahasa Indonesia", d: "Alerts where holders already are, in English or Bahasa.", href: code("apps/worker/src/telegram.ts") },
   { t: "Incident pages + replay", d: "Public timeline per alert; /replay runs recorded real stream data through the same detectors.", href: "/replay" },
+  { t: "Public board + scorecard", d: "40 real pools watched without a wallet. Every alert is measured an hour later against ordinary moments in the same pools, good or bad.", href: "/live#scorecard" },
+  { t: "Wallet exit check", d: "Paste any wallet: paper value next to what live Jupiter quotes would return.", href: "/check" },
 ];
 
 type Phase = {
@@ -41,12 +43,12 @@ const phases: Phase[] = [
     why: "A guardian is only useful if people believe it. Before adding features, prove the detectors on real data and remove every reason an alert could be late.",
     items: [
       { t: "Dedicated worker", d: "Move the stream worker from a shared server to its own instance, so it scales with the number of holders." },
-      { t: "Detector scorecard", d: "Backtest every detector on recorded real CoinGecko streams and publish hit rate, false-positive rate and alert latency per detector, on this site." },
+      { t: "Retune from the scorecard", d: "So far alerts describe what is happening and do not predict a further fall. Collect months of outcomes, retune the thresholds on one part and judge them on the part they never saw." },
       { t: "Durable recordings", d: "Store raw stream recordings in object storage instead of the host's ephemeral disk, so every incident can be replayed later." },
       { t: "Threshold presets", d: "Conservative, balanced and degen presets on top of the per-user thresholds that already exist." },
       { t: "Public status page", d: "Stream state and worker heartbeat, live, so users know when Afterbuy is watching." },
     ],
-    done: "Done when: the scorecard is public and every detector's numbers come from real recorded data.",
+    done: "Done when: each detector's thresholds are judged on real data they were not tuned on, and the result is public.",
   },
   {
     tag: "Phase 2",
@@ -105,7 +107,7 @@ export default async function Roadmap() {
           From hackathon build to the default guardian for long-tail holders.
         </h1>
         <p className="lede max-w-2xl">
-          Pre-buy checks are everywhere. After you buy, you are on your own. Afterbuy already works end to end on Solana. Here is what is live today, and the plan
+          Pre-buy checks are everywhere. After you buy, you are on your own. Afterbuy already runs on live Solana markets. Here is what is live today, and the plan
           to make it the thing every long-tail holder runs in the background.
         </p>
         <div className="flex flex-wrap gap-3">

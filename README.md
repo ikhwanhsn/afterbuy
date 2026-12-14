@@ -1,6 +1,7 @@
 # Afterbuy
 
 **A real-time guardian for the long-tail Solana tokens you already hold.**
+Know what is happening to your tokens now, and what you would really get if you left now.
 Most tools check a token *before* you buy. Afterbuy watches it *after* you buy: live CoinGecko on-chain streams, deterministic detectors with visible thresholds, plain-language alerts (English or Bahasa Indonesia) on the dashboard and Telegram, and a one-tap Jupiter exit that you review and sign in your own wallet.
 
 Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam Earn)
@@ -12,6 +13,26 @@ Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam
 **Not another pre-buy scanner:** it starts where those stop, and it publishes how its own alerts turned out.
 
 > Data by Coingecko API · Not financial advice. Afterbuy never trades for you and never holds keys or funds.
+
+## For judges: 60 seconds, no wallet
+
+1. **[/live](https://afterbuy-rust.vercel.app/live)**: 40 real long-tail pools streaming from CoinGecko right now. Click any alert: you get the chart, each detector number next to its threshold, and the raw CoinGecko message behind it with its UTC time.
+2. **[/check](https://afterbuy-rust.vercel.app/check)**: paste any Solana wallet. See what its long-tail tokens are worth on paper, and what a live Jupiter quote says you would get if you sold now. Read-only, nothing stored.
+3. **[/live#scorecard](https://afterbuy-rust.vercel.app/live#scorecard)**: what the price did in the hour after every alert, next to ordinary moments in the same pools. Good or bad, it is published.
+
+More time? **[/replay](https://afterbuy-rust.vercel.app/replay)** plays a recorded real incident through the same detectors in your browser. With a wallet, sign in on the home page (a message, no funds move), then **Exit** on a holding with 10%. Read the review before you sign. You can cancel in the wallet.
+
+### Run it locally without Docker or an API key
+
+Needs Node ≥ 20.11 and pnpm 10.
+
+```bash
+git clone https://github.com/ikhwanhsn/afterbuy.git && cd afterbuy
+pnpm install
+pnpm dev:web                   # open http://localhost:3000/replay and press Play
+```
+
+`/replay` runs the real detectors on two recorded real incidents that ship with the repo. The live board, wallet check and sign-in need a database and a CoinGecko key: see [full setup](#setup-local).
 
 ---
 
@@ -30,14 +51,6 @@ Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam
 11. **Replay.** `/replay` runs recorded real CoinGecko stream data through the same detectors, so judges can see detection even when nothing dumps during review.
 12. **Roadmap.** `/roadmap` shows what shipped (each item linked to its code), live production counters read from the database, and the post-hackathon plan.
 
-## Judge path (2 minutes, no wallet)
-
-1. **[/live](https://afterbuy-rust.vercel.app/live)**: 40 real long-tail pools streaming from CoinGecko right now, every alert, and the **scorecard**: what the price did in the hour after each alert, against ordinary moments in the same pools.
-2. Click any alert for its **incident page**: chart, detector numbers next to their thresholds, and the raw CoinGecko message behind each number with its UTC time.
-3. **[/check](https://afterbuy-rust.vercel.app/check)**: paste any Solana wallet. See what its long-tail tokens are worth on paper and what a live Jupiter quote says selling them would return. Read-only, nothing stored.
-4. **[/replay](https://afterbuy-rust.vercel.app/replay)**: play a recorded real incident through the same detectors, in your browser.
-5. With a wallet: sign in on the home page (a message, no funds move), then **Exit** on a holding with 10%. Read the review before you sign. You can cancel in the wallet.
-
 ## Screenshots
 
 | | |
@@ -52,7 +65,7 @@ Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam
 Requirements: Node ≥ 20.11, pnpm 10, Docker (for local Postgres) or a Neon URL.
 
 ```bash
-git clone <this repo> afterbuy && cd afterbuy
+git clone https://github.com/ikhwanhsn/afterbuy.git && cd afterbuy
 cp .env.example .env          # fill COINGECKO_API_KEY, SESSION_SECRET (openssl rand -base64 32), optional TELEGRAM_BOT_TOKEN
 pnpm install
 pnpm db:up                     # Postgres 16 on localhost:5434 (or set DATABASE_URL to Neon)
@@ -127,7 +140,7 @@ All windows are from the held token's perspective: if the token is the pool's qu
 
 **Net selling** is `(m5.svo − m5.bvo) / reserve_in_usd`. In a constant-product pool, net selling of 1% of liquidity pushes the price down about 4%. This rule was added on 14 Dec 2026 after the first 40 alerts of a local test run, where several sell waves had fired while buyers were buying even more.
 
-**Combining:** the highest detector severity, raised one level for each additional *independent* family that agrees (flow, price, liquidity, holders), capped at exit-now. Sell takeover and sell wave share one G5 message, so together they only lift watch → warning. **Debounce:** one alert per user per pool per 15 min unless severity rises. **Stale data:** G5 stats older than 10 min are ignored.
+**Combining:** the highest detector severity, raised one level for each additional *independent* family that agrees (flow, price, liquidity, holders), capped at exit-now. Sell takeover and sell wave share one G5 message, so together they only lift watch → warning. **Debounce:** one alert per user per pool per 15 min unless severity rises. A top-holder exit alerts once per pair of hourly snapshots, unless another detector fires too. Before 15 Dec 2026 the same exit could alert again every 15 minutes; those repeats stay in the scorecard. **Stale data:** G5 stats older than 10 min are ignored.
 
 **Exposure:** position USD (balance × latest price) and its share of the main pool's liquidity; at ≥ 2% the alert and exit dialog warn that exiting will move the price.
 
@@ -142,7 +155,7 @@ All windows are from the held token's perspective: if the token is the pool's qu
 
 `/live#scorecard` answers this with data, not claims. The math is in [`packages/core/src/outcomes.ts`](packages/core/src/outcomes.ts), tested in [`outcomes.test.ts`](packages/core/src/__tests__/outcomes.test.ts).
 
-**The answer so far is no, not as a forecast.** At 14 Dec, 15:47 UTC, 314 alerts were measured: 12% were followed by a fall of 10% or more within the hour, against 17% at ordinary moments in the same pools. An alert tells you what is happening now, in exact numbers. It does not predict a further fall. The live table has the current figures.
+**The answer so far is no, not as a forecast.** At 14 Dec, 23:35 UTC, 544 alerts were measured: 16% were followed by a fall of 10% or more within the hour, against 18% at ordinary moments in the same pools. An alert tells you what is happening now, in exact numbers. It does not predict a further fall. The live table has the current figures.
 
 - **What is measured:** change after 15 and 60 minutes, and the lowest 1-minute close in that hour. Closes, not wicks, so one odd print cannot make an alert look right.
 - **No credit for the past:** an alert is measured from the close of the minute it fired in, so a fall that had already happened never counts as a hit. Until the morning of 14 Dec (UTC) we started one candle earlier and did count it; the earlier alerts were measured again after the fix.
