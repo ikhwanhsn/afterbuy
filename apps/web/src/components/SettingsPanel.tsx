@@ -61,16 +61,16 @@ export function SettingsPanel({
   }
 
   return (
-    <div className="space-y-4 p-4 text-sm">
+    <div className="space-y-6 p-5 text-sm md:p-6">
       <div className="flex items-center gap-2">
         <span className="text-muted">Language</span>
         {(["en", "id"] as const).map((l) => (
-          <button key={l} className={`btn !px-3 !py-1 ${lang === l ? "btn-primary" : "btn-ghost"}`} onClick={() => save({ lang: l })}>
+          <button key={l} className={`btn btn-sm ${lang === l ? "btn-primary" : "btn-ghost"}`} onClick={() => save({ lang: l })}>
             {l === "en" ? "English" : "Bahasa"}
           </button>
         ))}
       </div>
-      <div className="grid gap-2">
+      <div className="grid max-w-2xl gap-y-3">
         {FIELDS.map((f) => (
           <label key={`${f.group}.${f.key}`} className="flex items-center justify-between gap-3">
             <span className="text-muted">{f.label}</span>
@@ -89,7 +89,7 @@ export function SettingsPanel({
         ))}
       </div>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={large} onChange={(e) => setLarge(e.target.checked)} />
+        <input type="checkbox" className="accent-flare" checked={large} onChange={(e) => setLarge(e.target.checked)} />
         <span className="text-muted">Also watch large caps (≥ $1B market cap). Stablecoins and SOL are always skipped.</span>
       </label>
       <div className="flex flex-wrap items-center gap-2">

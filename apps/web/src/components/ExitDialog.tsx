@@ -114,16 +114,16 @@ export function ExitDialog({
   const busy = phase === "quoting" || phase === "building" || phase === "signing" || phase === "sending";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="panel max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={onClose}>
+      <div className="panel max-h-[90vh] w-full max-w-lg space-y-5 !overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
         <header className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Exit {symbol}</h2>
-          <button className="text-muted hover:text-white" onClick={onClose} aria-label="Close">✕</button>
+          <h2 className="title text-2xl">Exit {symbol}</h2>
+          <button className="text-muted hover:text-fg" onClick={onClose} aria-label="Close">✕</button>
         </header>
 
         {phase === "done" && result ? (
           <div className="space-y-3">
-            <p className={result.status === "confirmed" ? "text-buy" : result.status === "failed" ? "text-sell" : "text-warn"}>
+            <p className={result.status === "confirmed" ? "text-ok" : result.status === "failed" ? "text-sell" : "text-warn"}>
               Transaction {result.status}.
             </p>
             <a className="btn btn-ghost" href={result.solscan} target="_blank" rel="noreferrer">
@@ -180,7 +180,7 @@ export function ExitDialog({
                   </tbody>
                 </table>
                 {(r.warnings.length > 0 || exposureWarn) && (
-                  <ul className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-200">
+                  <ul className="space-y-1 rounded-lg border border-warn/30 bg-warn/5 p-3 text-sm text-warn">
                     {exposureWarn && <li>Your position is large relative to the pool&apos;s liquidity. Selling it will move the price; consider a smaller amount.</li>}
                     {r.warnings.map((w) => (
                       <li key={w}>{w}</li>

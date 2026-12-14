@@ -33,9 +33,9 @@ export function WalletCheck() {
   const gap = r && r.quotedValueUsd > 0 ? ((r.quotedOutUsd - r.quotedValueUsd) / r.quotedValueUsd) * 100 : null;
   return (
     <div className="space-y-8">
-      <div className="max-w-3xl space-y-2">
-        <h1 className="text-3xl font-bold">Could you get out right now?</h1>
-        <p className="text-muted">Paste a Solana wallet. You see its long-tail tokens, the pool each one depends on, and what selling the whole position would return at this moment. Read-only, nothing is stored.</p>
+      <div className="max-w-2xl space-y-3">
+        <h1 className="display text-4xl md:text-5xl">Could you get out right now?</h1>
+        <p className="lede">Paste a Solana wallet. You see its long-tail tokens, the pool each one depends on, and what selling the whole position would return at this moment. Read-only, nothing is stored.</p>
       </div>
 
       <form
@@ -46,7 +46,7 @@ export function WalletCheck() {
         }}
       >
         <label className="sr-only" htmlFor="wallet">Solana wallet address</label>
-        <input id="wallet" className="input !w-full font-mono sm:!w-[30rem]" placeholder="Solana wallet address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="off" spellCheck={false} />
+        <input id="wallet" className="input !w-full !rounded-full !px-5 !py-2.5 font-mono sm:!w-[32rem]" placeholder="Solana wallet address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="off" spellCheck={false} />
         <button className="btn btn-primary" disabled={busy || !address.trim()}>{busy ? "Checking…" : "Check wallet"}</button>
         {publicKey && (
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setAddress(publicKey.toBase58()); void run(publicKey.toBase58()); }}>
@@ -58,18 +58,18 @@ export function WalletCheck() {
       {err && <p className="text-sm text-sell" role="alert">{err}</p>}
 
       {r && !r.rows.length && (
-        <p className="panel p-4 text-sm text-muted">
+        <p className="panel p-5 text-muted">
           {r.tokens ? `${r.tokens} tokens found, none of them a long-tail token worth more than $1. SOL, stablecoins and large caps are not counted.` : "This wallet holds no tokens."}{" "}
-          <Link className="underline hover:text-white" href="/live">See the live board instead</Link>.
+          <Link className="underline hover:text-fg" href="/live">See the live board instead</Link>.
         </p>
       )}
 
       {r && r.rows.length > 0 && (
         <div className="space-y-4">
           {gap != null && (
-            <p className="text-xl">
-              {r.rows.filter((x) => x.exit).length} positions quoted: on paper <strong className="tabular">{fmtUsd(r.quotedValueUsd)}</strong>, if sold now <strong className="tabular">{fmtUsd(r.quotedOutUsd)}</strong>{" "}
-              <span className={`tabular ${gap <= -5 ? "text-sell" : "text-muted"}`}>({gap > 0 ? "+" : ""}{fmtPct(gap)})</span>
+            <p className="title text-2xl md:text-3xl">
+              {r.rows.filter((x) => x.exit).length} positions quoted: on paper <strong className="font-medium tabular-nums">{fmtUsd(r.quotedValueUsd)}</strong>, if sold now <strong className="font-medium tabular-nums">{fmtUsd(r.quotedOutUsd)}</strong>{" "}
+              <span className={`tabular-nums ${gap <= -5 ? "text-sell" : "text-muted"}`}>({gap > 0 ? "+" : ""}{fmtPct(gap)})</span>
             </p>
           )}
           {r.rows.filter((x) => x.noExit === "no route").map((x) => (
@@ -78,36 +78,36 @@ export function WalletCheck() {
             </p>
           ))}
           <section className="panel">
-            <header className="flex items-center justify-between border-b border-line px-4 py-3">
+            <header className="bar">
               <h2 className="font-semibold">Long-tail tokens in {truncateAddress(r.address)}</h2>
               <Attribution />
             </header>
             <div className="overflow-x-auto">
-              <table className="tabular w-full min-w-[720px] text-sm">
-                <thead className="text-left text-xs text-muted">
-                  <tr className="border-b border-line">
-                    <th className="px-4 py-2 font-normal">Token</th>
-                    <th className="px-4 py-2 text-right font-normal">CoinGecko value</th>
-                    <th className="px-4 py-2 text-right font-normal">If you sell it all</th>
-                    <th className="px-4 py-2 font-normal">Main pool</th>
-                    <th className="px-4 py-2 text-right font-normal">Your share of liquidity</th>
-                    <th className="px-4 py-2 text-right font-normal">Buys / sells, 5 min</th>
+              <table className="data min-w-[820px]">
+                <thead>
+                  <tr>
+                    <th>Token</th>
+                    <th className="!text-right">CoinGecko value</th>
+                    <th className="!text-right">If you sell it all</th>
+                    <th>Main pool</th>
+                    <th className="!text-right">Your share of liquidity</th>
+                    <th className="!text-right">Buys / sells, 5 min</th>
                   </tr>
                 </thead>
                 <tbody>
                   {r.rows.map((x) => (
-                    <tr key={x.mint} className="border-b border-line/60 last:border-0">
-                      <td className="px-4 py-3">
+                    <tr key={x.mint}>
+                      <td>
                         <div className="flex items-center gap-2">
-                          <TokenIcon src={x.imageUrl} />
+                          <TokenIcon src={x.imageUrl} label={x.symbol} />
                           <div>
                             <div className="font-semibold">{x.symbol ?? truncateAddress(x.mint)}</div>
                             <div className="text-xs text-muted">{fmtNum(x.amount, 2)}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-right">{fmtUsd(x.valueUsd)}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="tabular !text-right">{fmtUsd(x.valueUsd)}</td>
+                      <td className="tabular !text-right">
                         {x.exit ? (
                           <>
                             <div>{fmtUsd(x.exit.outUsd)}</div>
@@ -117,7 +117,7 @@ export function WalletCheck() {
                           <span className={`text-xs ${x.noExit === "no route" ? "text-sell" : "text-muted"}`} title={x.noExit === "no route" ? "Jupiter finds no route to sell this whole position" : undefined}>{x.noExit}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         {x.pool ? (
                           <a className="hover:underline" href={`https://www.geckoterminal.com/solana/pools/${x.pool.address}`} target="_blank" rel="noreferrer">
                             <div>{x.pool.name}</div>
@@ -127,8 +127,8 @@ export function WalletCheck() {
                           <span className="text-muted">No pool on CoinGecko</span>
                         )}
                       </td>
-                      <td className={`px-4 py-3 text-right ${x.exposure?.largeVsLiquidity ? "text-warn" : ""}`}>{fmtPct(x.exposure?.shareOfLiquidityPct, 2)}</td>
-                      <td className="px-4 py-3 text-right">{fmtNum(x.pool?.buysM5)} / {fmtNum(x.pool?.sellsM5)}</td>
+                      <td className={`tabular !text-right ${x.exposure?.largeVsLiquidity ? "text-warn" : ""}`}>{fmtPct(x.exposure?.shareOfLiquidityPct, 2)}</td>
+                      <td className="tabular !text-right">{fmtNum(x.pool?.buysM5)} / {fmtNum(x.pool?.sellsM5)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -140,7 +140,7 @@ export function WalletCheck() {
           </p>
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
             <p className="max-w-2xl text-muted">This is one moment. Sign in with this wallet and Afterbuy keeps watching these pools, then tells you when the way out starts to close.</p>
-            <Link href="/" className="btn btn-primary">Watch my wallet</Link>
+            <Link href="/#start" className="btn btn-primary">Watch my wallet</Link>
           </div>
         </div>
       )}

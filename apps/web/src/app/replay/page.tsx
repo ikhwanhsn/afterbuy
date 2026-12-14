@@ -8,11 +8,11 @@ export const dynamic = "force-dynamic";
 export default async function ReplayPage() {
   const recordings = await listRecordings();
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold">Replay</h1>
-          <p className="text-sm text-muted">Real recorded CoinGecko WebSocket and REST data, replayed through the same detectors Afterbuy runs live. Nothing here is simulated.</p>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl space-y-3">
+          <h1 className="display text-4xl md:text-5xl">Replay</h1>
+          <p className="lede">Real recorded CoinGecko WebSocket and REST data, replayed through the same detectors Afterbuy runs live. Nothing here is simulated.</p>
         </div>
         <Attribution />
       </div>

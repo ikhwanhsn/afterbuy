@@ -17,7 +17,7 @@ export function TelegramLink({ linked, active }: { linked: boolean; active: bool
   }
 
   return (
-    <div className="space-y-2 p-4 text-sm">
+    <div className="space-y-3 p-5 text-sm">
       <p className="text-muted">
         {linked ? (active ? "Telegram is linked. Alerts go to your chat." : "Telegram is linked but paused (/resume in the bot).") : "Get alerts in Telegram with an Exit link."}
       </p>
@@ -27,7 +27,7 @@ export function TelegramLink({ linked, active }: { linked: boolean; active: bool
           <p>
             Send this to {code.bot ? <a className="underline" href={`https://t.me/${code.bot}?start=${code.code}`} target="_blank" rel="noreferrer">@{code.bot}</a> : "the Afterbuy bot"}:
           </p>
-          <code className="block select-all rounded bg-black/40 px-2 py-1 font-mono">/start {code.code}</code>
+          <code className="block select-all rounded bg-bg px-2 py-1 font-mono">/start {code.code}</code>
           <p className="text-xs text-muted">Valid for 15 minutes.</p>
         </div>
       )}

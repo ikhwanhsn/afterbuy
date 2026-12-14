@@ -6,14 +6,14 @@ export function LiveFlowBar({ buyUsd, sellUsd, buys, sells }: { buyUsd: number |
   const total = buyUsd + sellUsd;
   const buyPct = total > 0 ? (buyUsd / total) * 100 : 50;
   return (
-    <div className="w-36 shrink-0 sm:w-44">
-      <div className="flex h-2 overflow-hidden rounded-full bg-line">
+    <div className="w-36 shrink-0 sm:w-52">
+      <div className="flex h-1.5 gap-px overflow-hidden bg-line">
         <div className="bg-buy" style={{ width: `${total > 0 ? buyPct : 0}%` }} />
-        <div className="bg-sell" style={{ width: `${total > 0 ? 100 - buyPct : 0}%` }} />
+        <div className="bg-flare" style={{ width: `${total > 0 ? 100 - buyPct : 0}%` }} />
       </div>
-      <div className="mt-1 flex justify-between text-[11px] tabular">
-        <span className="text-buy">{fmtUsd(buyUsd)}{buys != null ? ` · ${buys}` : ""}</span>
-        <span className="text-sell">{fmtUsd(sellUsd)}{sells != null ? ` · ${sells}` : ""}</span>
+      <div className="mt-1.5 flex justify-between gap-2 whitespace-nowrap text-[11px] tabular">
+        <span className="text-buy">{fmtUsd(buyUsd)}{buys != null && <span className="hidden sm:inline"> ({buys})</span>}</span>
+        <span className="text-sell">{fmtUsd(sellUsd)}{sells != null && <span className="hidden sm:inline"> ({sells})</span>}</span>
       </div>
     </div>
   );

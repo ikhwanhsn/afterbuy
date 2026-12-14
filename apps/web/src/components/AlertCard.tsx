@@ -10,15 +10,15 @@ export function MetricsTable({ r }: { r: DetectorResult }) {
     <table className="w-full text-xs tabular">
       <tbody>
         {Object.entries(r.metrics).map(([k, v]) => (
-          <tr key={k}>
-            <td className="pr-3 text-muted">{k}</td>
-            <td className="text-right">{fmtNum(v, 6)}</td>
+          <tr key={k} className="border-t border-line first:border-0">
+            <td className="py-1.5 pr-3 text-muted">{k}</td>
+            <td className="py-1.5 text-right">{fmtNum(v, 6)}</td>
           </tr>
         ))}
         {Object.entries(r.thresholds).map(([k, v]) => (
-          <tr key={`t-${k}`}>
-            <td className="pr-3 text-muted">threshold.{k}</td>
-            <td className="text-right">{fmtNum(v, 4)}</td>
+          <tr key={`t-${k}`} className="border-t border-line text-muted">
+            <td className="py-1.5 pr-3 text-muted">threshold.{k}</td>
+            <td className="py-1.5 text-right">{fmtNum(v, 4)}</td>
           </tr>
         ))}
       </tbody>
@@ -30,7 +30,7 @@ export function AlertCard({ a, lang, onExit }: { a: DashAlert; lang: Lang; onExi
   const d = t(lang);
   const fired = a.bundle.detectors.filter((x) => x.fired);
   return (
-    <article className="panel space-y-3 p-4">
+    <article className="space-y-3 rounded-xl border border-line bg-bg p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <StatusBadge status={a.severity} lang={lang} />
@@ -39,10 +39,10 @@ export function AlertCard({ a, lang, onExit }: { a: DashAlert; lang: Lang; onExi
         </div>
         <time className="text-xs text-muted tabular">{fmtUtc(a.detectedAt)}</time>
       </header>
-      <p className="text-sm leading-relaxed">{lang === "id" ? a.messageId : a.messageEn}</p>
+      <p className="leading-relaxed">{lang === "id" ? a.messageId : a.messageEn}</p>
       <div className="flex flex-wrap gap-1.5">
         {fired.map((r) => (
-          <span key={r.detector} className="rounded bg-line px-2 py-0.5 text-xs">
+          <span key={r.detector} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
             {DETECTOR_LABEL[lang][r.detector]}
           </span>
         ))}
@@ -59,15 +59,15 @@ export function AlertCard({ a, lang, onExit }: { a: DashAlert; lang: Lang; onExi
         </div>
       </details>
       <footer className="flex flex-wrap items-center gap-2">
-        <Link href={`/incident/${a.id}`} className="btn btn-ghost !px-3 !py-1.5">
+        <Link href={`/incident/${a.id}`} className="btn btn-ghost btn-sm">
           {d.openIncident}
         </Link>
         {a.exitSignature ? (
-          <a className="text-xs text-buy underline" href={`https://solscan.io/tx/${a.exitSignature}`} target="_blank" rel="noreferrer">
+          <a className="text-xs text-ok underline" href={`https://solscan.io/tx/${a.exitSignature}`} target="_blank" rel="noreferrer">
             Exited · {truncateAddress(a.exitSignature, 6)}
           </a>
         ) : (
-          <button className={`btn ${a.severity === "exit-now" ? "btn-danger" : "btn-ghost"} !px-3 !py-1.5`} onClick={() => onExit(a.mint, a.id)}>
+          <button className={`btn ${a.severity === "exit-now" ? "btn-danger" : "btn-ghost"} btn-sm`} onClick={() => onExit(a.mint, a.id)}>
             {d.exit}
           </button>
         )}

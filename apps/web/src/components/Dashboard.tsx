@@ -79,13 +79,13 @@ export function Dashboard() {
   const walletMismatch = publicKey && publicKey.toBase58() !== data.wallet;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Your holdings, watched live</h1>
+        <div className="space-y-2">
+          <h1 className="display text-4xl md:text-5xl">Your holdings, watched live</h1>
           <p className="text-sm text-muted">
             Wallet {truncateAddress(data.wallet)} ·{" "}
-            <span className={data.worker.online ? "text-buy" : "text-warn"}>{data.worker.online ? d.workerOnline : d.workerOffline}</span>
+            <span className={data.worker.online ? "text-ok" : "text-warn"}>{data.worker.online ? d.workerOnline : d.workerOffline}</span>
             {data.lastSyncedAt && <> · synced {fmtUtc(data.lastSyncedAt)}</>}
           </p>
         </div>
@@ -96,27 +96,27 @@ export function Dashboard() {
           </button>
         </div>
       </div>
-      {walletMismatch && <p className="rounded-lg border border-amber-500/30 p-3 text-sm text-amber-200">The connected wallet is not the one you signed in with. Switch back to {truncateAddress(data.wallet)} to exit.</p>}
+      {walletMismatch && <p className="rounded-lg border border-warn/30 p-3 text-sm text-warn">The connected wallet is not the one you signed in with. Switch back to {truncateAddress(data.wallet)} to exit.</p>}
       {syncMsg && <p className="text-xs text-muted">{syncMsg}</p>}
 
       <section className="panel">
-        <header className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h2 className="font-semibold">{d.holdings}</h2>
+        <header className="bar">
+          <h2>{d.holdings}</h2>
           <Attribution />
         </header>
         <HoldingsTable rows={data.holdings} lang={lang} onExit={(mint) => setExit({ mint, alertId: null })} />
       </section>
 
       <section className="panel">
-        <header className="flex gap-1 border-b border-line px-2 pt-2">
+        <header className="flex gap-6 overflow-x-auto border-b border-line px-5">
           {(["alerts", "settings", "telegram"] as const).map((k) => (
-            <button key={k} className={`rounded-t-lg px-3 py-2 text-sm ${tab === k ? "bg-line font-semibold" : "text-muted hover:text-white"}`} onClick={() => setTab(k)}>
+            <button key={k} className={`-mb-px cursor-pointer whitespace-nowrap border-b-2 py-3.5 ${tab === k ? "border-flare" : "border-transparent text-muted hover:text-fg"}`} onClick={() => setTab(k)}>
               {k === "alerts" ? `${d.alerts} (${data.alerts.length})` : k === "settings" ? d.settings : d.telegram}
             </button>
           ))}
         </header>
         {tab === "alerts" && (
-          <div className="space-y-3 p-4">
+          <div className="space-y-3 p-5">
             {data.alerts.length ? data.alerts.map((a) => <AlertCard key={a.id} a={a} lang={lang} onExit={(mint, alertId) => setExit({ mint, alertId })} />) : <p className="text-sm text-muted">{d.noAlerts}</p>}
           </div>
         )}

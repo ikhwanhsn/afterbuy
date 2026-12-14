@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const s = await getSession();
-  if (!s) redirect("/");
+  if (!s) redirect("/#start");
   return (
     <Suspense>
       <Dashboard />

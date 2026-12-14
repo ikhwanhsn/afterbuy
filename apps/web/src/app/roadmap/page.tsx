@@ -99,13 +99,12 @@ export default async function Roadmap() {
   const workerFresh = stats?.workerSeenAt ? Date.now() - stats.workerSeenAt.getTime() < 2 * 60_000 : false;
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-20">
       <section className="space-y-5 pt-6">
-        <p className="text-sm uppercase tracking-widest text-buy">Roadmap</p>
-        <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-5xl">
+        <h1 className="display max-w-4xl text-4xl md:text-6xl">
           From hackathon build to the default guardian for long-tail holders.
         </h1>
-        <p className="max-w-2xl text-lg text-muted">
+        <p className="lede max-w-2xl">
           Pre-buy checks are everywhere. After you buy, you are on your own. Afterbuy already works end to end on Solana. Here is what is live today, and the plan
           to make it the thing every long-tail holder runs in the background.
         </p>
@@ -117,16 +116,16 @@ export default async function Roadmap() {
 
       <section aria-labelledby="live-heading" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="live-heading" className="text-sm font-semibold uppercase tracking-widest text-muted">Live from production</h2>
+          <h2 id="live-heading" className="title text-3xl">Live from production</h2>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-            <span className={`h-1.5 w-1.5 rounded-full ${workerFresh ? "animate-pulse bg-emerald-400" : "bg-slate-500"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${workerFresh ? "animate-pulse bg-ok" : "bg-faint"}`} />
             {workerFresh ? "worker watching now" : "worker status unavailable"}
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="panel grid grid-cols-2 gap-px !bg-line md:grid-cols-4">
           {counters.map(([label, n]) => (
-            <div key={label} className="panel p-4">
-              <div className="tabular text-3xl font-bold">{n === undefined ? "–" : fmt(n)}</div>
+            <div key={label} className="bg-panel p-6 md:p-8">
+              <div className="text-4xl font-light tracking-tight tabular-nums">{n === undefined ? "–" : fmt(n)}</div>
               <div className="mt-1 text-sm text-muted">{label}</div>
             </div>
           ))}
@@ -136,8 +135,8 @@ export default async function Roadmap() {
 
       <section aria-labelledby="shipped-heading" className="space-y-4">
         <div className="flex flex-wrap items-baseline gap-3">
-          <h2 id="shipped-heading" className="text-2xl font-bold">Shipped during the hackathon</h2>
-          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-300">Live · Dec 2026</span>
+          <h2 id="shipped-heading" className="title text-3xl">Shipped during the hackathon</h2>
+          <span className="rounded-full border border-ok/30 bg-ok/10 px-2.5 py-0.5 text-xs font-medium text-ok">Live · Dec 2026</span>
         </div>
         <p className="text-muted">Each item links to the code or page that does it.</p>
         <ul className="grid gap-3 md:grid-cols-2">
@@ -147,11 +146,11 @@ export default async function Roadmap() {
                 href={s.href}
                 target={s.href.startsWith("http") ? "_blank" : undefined}
                 rel="noreferrer"
-                className="panel flex h-full gap-3 p-4 transition-colors hover:border-emerald-500/40"
+                className="panel flex h-full gap-3 p-4 transition-colors hover:bg-raised"
               >
-                <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xs text-emerald-300">✓</span>
+                <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ok/15 text-xs text-ok">✓</span>
                 <span>
-                  <span className="block font-semibold">{s.t}</span>
+                  <span className="block font-medium">{s.t}</span>
                   <span className="block text-sm text-muted">{s.d}</span>
                 </span>
               </a>
@@ -161,34 +160,34 @@ export default async function Roadmap() {
       </section>
 
       <section aria-labelledby="next-heading" className="space-y-6">
-        <h2 id="next-heading" className="text-2xl font-bold">After the hackathon</h2>
+        <h2 id="next-heading" className="title text-3xl">After the hackathon</h2>
         <ol className="relative space-y-8 border-l border-line pl-6 md:pl-8">
           {phases.map((p, i) => (
             <li key={p.tag} className="relative">
               <span
                 aria-hidden
                 className={`absolute -left-[33px] top-1 h-4 w-4 rounded-full border-2 md:-left-[41px] ${
-                  i === 0 ? "border-emerald-400 bg-emerald-400/30" : "border-line bg-bg"
+                  i === 0 ? "border-flare bg-flare/30" : "border-line bg-bg"
                 }`}
               />
-              <div className="panel p-5 md:p-6">
+              <div className="panel p-6 md:p-8">
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className={`rounded-md border px-2 py-0.5 font-semibold ${i === 0 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-line text-muted"}`}>
+                  <span className={`rounded-full border px-2.5 py-0.5 font-medium ${i === 0 ? "border-flare/50 text-flare" : "border-line text-muted"}`}>
                     {p.tag}
                   </span>
                   <span className="text-muted">{p.when}</span>
                 </div>
-                <h3 className="text-xl font-bold">{p.title}</h3>
+                <h3 className="title text-2xl">{p.title}</h3>
                 <p className="mt-2 max-w-3xl text-muted">{p.why}</p>
-                <ul className="mt-4 grid gap-3 md:grid-cols-2">
+                <ul className="mt-6 grid gap-x-10 gap-y-5 md:grid-cols-2">
                   {p.items.map((it) => (
-                    <li key={it.t} className="rounded-lg border border-line bg-bg/40 p-3">
-                      <div className="font-semibold">{it.t}</div>
+                    <li key={it.t} className="border-t border-line pt-3">
+                      <div className="font-medium">{it.t}</div>
                       <p className="text-sm text-muted">{it.d}</p>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-4 text-sm font-medium text-buy">{p.done}</p>
+                <p className="mt-5 text-sm text-muted">{p.done}</p>
               </div>
             </li>
           ))}
@@ -196,21 +195,21 @@ export default async function Roadmap() {
       </section>
 
       <section aria-labelledby="rules-heading" className="space-y-4">
-        <h2 id="rules-heading" className="text-2xl font-bold">What will not change</h2>
+        <h2 id="rules-heading" className="title text-3xl">What will not change</h2>
         <p className="text-muted">Growth never comes at the cost of these.</p>
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid gap-8 md:grid-cols-4">
           {rules.map(([t, d]) => (
-            <div key={t} className="panel p-4">
-              <div className="mb-1 font-semibold">{t}</div>
+            <div key={t} className="border-t border-line pt-4">
+              <div className="mb-1 font-medium">{t}</div>
               <p className="text-sm text-muted">{d}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="panel flex flex-col items-start justify-between gap-4 p-6 md:flex-row md:items-center">
+      <section className="panel flex flex-col items-start justify-between gap-6 p-8 md:flex-row md:items-center">
         <div>
-          <h2 className="text-xl font-bold">Hold a long-tail Solana token?</h2>
+          <h2 className="title text-2xl">Hold a long-tail Solana token?</h2>
           <p className="text-muted">Sign in and Afterbuy starts watching it. No funds move.</p>
         </div>
         <div className="flex flex-wrap gap-3">

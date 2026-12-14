@@ -118,9 +118,9 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
       <div className="panel space-y-2 p-6 text-sm text-muted">
         <p>No recordings in this deployment yet.</p>
         <p>
-          Run the worker with <code className="text-white">RECORD_STREAM=true</code>; it writes every CoinGecko stream message to{" "}
-          <code className="text-white">recordings/raw/&lt;UTC-date&gt;/&lt;pool&gt;.jsonl</code>. Export a real incident with{" "}
-          <code className="text-white">pnpm --filter @afterbuy/worker export-incident &lt;alertId&gt;</code> and commit it under <code className="text-white">recordings/incidents/</code>.
+          Run the worker with <code className="text-fg">RECORD_STREAM=true</code>; it writes every CoinGecko stream message to{" "}
+          <code className="text-fg">recordings/raw/&lt;UTC-date&gt;/&lt;pool&gt;.jsonl</code>. Export a real incident with{" "}
+          <code className="text-fg">pnpm --filter @afterbuy/worker export-incident &lt;alertId&gt;</code> and commit it under <code className="text-fg">recordings/incidents/</code>.
         </p>
       </div>
     );
@@ -129,12 +129,12 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
   const first = lines[0]?.receivedAt;
   const lastAt = lines.at(-1)?.receivedAt;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <select className="input !w-auto" value={sel?.id} onChange={(e) => setSel(recordings.find((r) => r.id === e.target.value) ?? null)}>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <select aria-label="Recording" className="input !w-auto max-w-full" value={sel?.id} onChange={(e) => setSel(recordings.find((r) => r.id === e.target.value) ?? null)}>
           {recordings.map((r) => (
             <option key={r.id} value={r.id}>
-              [{r.kind}] {r.title} · {r.firstAt ? fmtUtc(r.firstAt) : "?"} · {r.lines} msgs
+              {r.symbol ?? r.title}, {r.firstAt ? fmtUtc(r.firstAt) : "time unknown"}, {r.lines} messages
             </option>
           ))}
         </select>
@@ -142,7 +142,7 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
           {playing ? "Pause" : view.idx >= lines.length && lines.length ? "Done" : "Play"}
         </button>
         <button className="btn btn-ghost" disabled={loading} onClick={() => { setPlaying(false); reset(); }}>Restart</button>
-        <select className="input !w-auto" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+        <select aria-label="Replay speed" className="input !w-auto max-w-full" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
           {[10, 30, 60, 300].map((s) => (
             <option key={s} value={s}>{s}×</option>
           ))}
@@ -150,36 +150,36 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
       </div>
 
       {first && (
-        <p className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 text-sm text-sky-200">
+        <p className="max-w-4xl text-sm text-muted">
           Replay of recorded CoinGecko stream data from {fmtUtc(first)} to {lastAt ? fmtUtc(lastAt) : "?"}. Pool {truncateAddress(sel?.pool ?? "", 6)}. Same detectors and default thresholds as live.
         </p>
       )}
 
-      <div className="panel grid gap-4 p-4 md:grid-cols-5">
+      <div className="panel grid gap-x-8 gap-y-5 p-6 sm:grid-cols-2 lg:grid-cols-[1.3fr_.7fr_1.2fr_1.2fr_1fr]">
         <div>
-          <div className="text-xs text-muted">Replay clock (UTC)</div>
+          <div className="mb-1.5 text-xs text-muted">Replay clock (UTC)</div>
           <div className="tabular">{clock ? fmtUtc(clock) : "–"}</div>
         </div>
         <div>
-          <div className="text-xs text-muted">Status</div>
+          <div className="mb-1.5 text-xs text-muted">Status</div>
           <StatusBadge status={view.status} />
         </div>
         <div>
-          <div className="text-xs text-muted">m5 buy / sell</div>
+          <div className="mb-1.5 text-xs text-muted">Bought / sold, 5 min</div>
           <LiveFlowBar buyUsd={view.m5?.bvo ?? null} sellUsd={view.m5?.svo ?? null} buys={view.m5?.b} sells={view.m5?.s} />
         </div>
         <div>
-          <div className="text-xs text-muted">Price / liquidity</div>
+          <div className="mb-1.5 text-xs text-muted">Price / liquidity</div>
           <div className="tabular">{fmtUsd(view.price)} · {fmtUsd(view.reserve)}</div>
         </div>
         <div>
-          <div className="text-xs text-muted">Messages</div>
+          <div className="mb-1.5 text-xs text-muted">Messages</div>
           <div className="tabular">{view.idx} / {lines.length}</div>
         </div>
       </div>
 
       {series.price.length > 1 ? (
-        <div className="panel p-4">
+        <div className="panel p-6">
           <IncidentTimeline
             price={series.price}
             reserve={series.reserve}
@@ -195,20 +195,23 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
 
       <div className="space-y-3">
         {alerts.map((a) => (
-          <div key={a.at} className="panel space-y-2 p-4">
+          <div key={a.at} className="panel space-y-4 p-6">
             <div className="flex items-center justify-between">
               <StatusBadge status={a.status} />
               <span className="text-xs text-muted tabular">{fmtUtc(a.at)}</span>
             </div>
-            <p className="text-sm">{a.text}</p>
-            <div className="grid gap-3 md:grid-cols-2">
+            <p className="text-lg leading-relaxed">{a.text}</p>
+            <details className="text-sm">
+              <summary className="cursor-pointer text-xs text-muted">Numbers and thresholds</summary>
+              <div className="mt-3 grid gap-x-12 gap-y-4 md:grid-cols-2">
               {a.fired.map((r) => (
                 <div key={r.detector}>
                   <div className="mb-1 text-xs font-semibold">{DETECTOR_LABEL.en[r.detector]}</div>
                   <MetricsTable r={r} />
                 </div>
               ))}
-            </div>
+              </div>
+            </details>
           </div>
         ))}
       </div>

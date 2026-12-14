@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DISCLAIMER } from "@afterbuy/core";
+import { Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { Attribution } from "@/components/Attribution";
+import { Nav } from "@/components/Nav";
 import { WalletProviders } from "@/components/WalletProviders";
 import "./globals.css";
+
+const sans = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
   title: "Afterbuy: a real-time guardian for the Solana tokens you already hold",
@@ -12,32 +17,21 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} data-scroll-behavior="smooth">
       <body className="min-h-screen font-sans antialiased">
         <WalletProviders>
-          <header className="border-b border-line">
-            <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-              <Link href="/" className="flex items-center gap-2 font-semibold">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/icon.svg" alt="" width={24} height={24} />
-                Afterbuy
-              </Link>
-              <div className="flex items-center gap-4 text-sm sm:gap-5 text-muted">
-                <Link href="/live" className="hover:text-white">Live</Link>
-                <Link href="/check" className="hover:text-white">Check<span className="hidden sm:inline"> a wallet</span></Link>
-                <Link href="/replay" className="hover:text-white">Replay</Link>
-                <Link href="/dashboard" className="hover:text-white">Dashboard</Link>
+          <div className="flex min-h-screen flex-col">
+            <Nav />
+            <main className="shell flex-1 py-10 md:py-14">{children}</main>
+            <footer className="border-t border-line">
+              <div className="shell flex flex-wrap items-center gap-x-8 gap-y-3 py-8 text-sm text-muted">
+                <Attribution className="!text-sm" />
+                <Link href="/roadmap" className="hover:text-fg">Roadmap</Link>
+                <a href="https://github.com/ikhwanhsn/afterbuy" target="_blank" rel="noreferrer" className="hover:text-fg">Source code</a>
+                <span className="md:ml-auto">{DISCLAIMER}</span>
               </div>
-            </nav>
-          </header>
-          <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-          <footer className="border-t border-line">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted">
-              <Attribution />
-              <Link href="/roadmap" className="hover:text-white">Roadmap</Link>
-              <span>{DISCLAIMER}</span>
-            </div>
-          </footer>
+            </footer>
+          </div>
         </WalletProviders>
       </body>
     </html>

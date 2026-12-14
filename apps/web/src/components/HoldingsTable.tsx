@@ -10,41 +10,41 @@ export function HoldingsTable({ rows, lang, onExit }: { rows: DashHolding[]; lan
   const d = t(lang);
   const watched = rows.filter((r) => !r.skippedReason);
   const skipped = rows.filter((r) => r.skippedReason);
-  if (!rows.length) return <p className="p-6 text-sm text-muted">{d.noHoldings}</p>;
+  if (!rows.length) return <p className="p-6 text-muted">{d.noHoldings}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase tracking-wide text-muted">
-          <tr className="border-b border-line">
-            <th className="px-4 py-2">{d.token}</th>
-            <th className="px-4 py-2 text-right">{d.value}</th>
-            <th className="px-4 py-2">{d.pool}</th>
-            <th className="px-4 py-2 text-right">{d.liquidity}</th>
-            <th className="px-4 py-2">{d.flow}</th>
-            <th className="px-4 py-2">{d.status}</th>
-            <th className="px-4 py-2">{d.stream}</th>
-            <th className="px-4 py-2" />
+      <table className="data min-w-[980px]">
+        <thead>
+          <tr>
+            <th>{d.token}</th>
+            <th className="!text-right">{d.value}</th>
+            <th>{d.pool}</th>
+            <th className="!text-right">{d.liquidity}</th>
+            <th>{d.flow}</th>
+            <th>{d.status}</th>
+            <th>{d.stream}</th>
+            <th />
           </tr>
         </thead>
         <tbody>
           {watched.map((h) => {
             const p = h.pools[0];
             return (
-              <tr key={h.mint} className="border-b border-line/60 align-middle">
-                <td className="px-4 py-3">
+              <tr key={h.mint}>
+                <td>
                   <div className="flex items-center gap-2">
-                    <TokenIcon src={h.imageUrl} />
+                    <TokenIcon src={h.imageUrl} label={h.symbol} />
                     <div>
                       <div className="font-semibold">{h.symbol ?? truncateAddress(h.mint)}</div>
                       <div className="text-xs text-muted tabular">{fmtNum(h.amount, 4)}</div>
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-right tabular">
+                <td className="tabular !text-right">
                   <div>{fmtUsd(h.valueUsd)}</div>
                   <div className="text-xs text-muted">{fmtUsd(h.priceUsd)}</div>
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   {p ? (
                     <a className="hover:underline" href={`https://www.geckoterminal.com/solana/pools/${p.address}`} target="_blank" rel="noreferrer">
                       <div>{p.name ?? truncateAddress(p.address)}</div>
@@ -54,7 +54,7 @@ export function HoldingsTable({ rows, lang, onExit }: { rows: DashHolding[]; lan
                     <span className="text-muted">–</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right tabular">
+                <td className="tabular !text-right">
                   <div>{fmtUsd(p?.reserveUsd)}</div>
                   {h.exposure && (
                     <div className={`text-xs ${h.exposure.largeVsLiquidity ? "text-warn" : "text-muted"}`} title="Your position as a share of the pool's liquidity">
@@ -62,15 +62,15 @@ export function HoldingsTable({ rows, lang, onExit }: { rows: DashHolding[]; lan
                     </div>
                   )}
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   <LiveFlowBar buyUsd={p?.m5?.bvo ?? null} sellUsd={p?.m5?.svo ?? null} buys={p?.m5?.b} sells={p?.m5?.s} />
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   <StatusBadge status={h.status} lang={lang} />
                 </td>
-                <td className="px-4 py-3">{p ? <StreamBadge state={p.streamState} /> : null}</td>
-                <td className="px-4 py-3 text-right">
-                  <button className={`btn ${h.status === "exit-now" ? "btn-danger" : "btn-ghost"} !px-3 !py-1.5`} onClick={() => onExit(h.mint)}>
+                <td>{p ? <StreamBadge state={p.streamState} /> : null}</td>
+                <td className="!text-right">
+                  <button className={`btn ${h.status === "exit-now" ? "btn-danger" : "btn-ghost"} btn-sm`} onClick={() => onExit(h.mint)}>
                     {d.exit}
                   </button>
                 </td>
