@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogoMark } from "./Logo";
 
 const links = [
   ["/live", "Live", "Live"],
@@ -14,9 +15,8 @@ export function Nav() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
       <nav className="shell flex h-16 items-center gap-3 sm:gap-8" aria-label="Main">
-        <Link href="/" className="flex items-center gap-2.5 text-lg font-medium tracking-tight" aria-label="Afterbuy home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" width={28} height={28} />
+        <Link href="/" className="flex items-center gap-2.5 text-xl font-semibold tracking-[-0.035em]" aria-label="Afterbuy home">
+          <LogoMark className="h-[22px] w-auto" />
           <span className="hidden min-[430px]:inline">Afterbuy</span>
         </Link>
         <div className="flex h-full flex-1 items-center justify-center gap-4 text-sm sm:justify-start sm:gap-6">
