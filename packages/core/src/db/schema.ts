@@ -107,8 +107,9 @@ export const alerts = pgTable(
   "alerts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-    walletAddress: text("wallet_address").notNull(),
+    /** Null for alerts from the public watch board, which belong to no user or wallet. */
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    walletAddress: text("wallet_address"),
     mint: text("mint").notNull(),
     symbol: text("symbol"),
     poolAddress: text("pool_address").notNull(),
@@ -153,6 +154,48 @@ export const telegramLinks = pgTable("telegram_links", {
   active: boolean("active").notNull().default(true),
   linkedAt: timestamp("linked_at", { withTimezone: true }),
 });
+
+/**
+ * Pools the worker watches in public, for everyone, with no wallet involved. Picked by a fixed rule (see
+ * worker/publicWatch.ts) and kept for a fixed time even if the token dies, so the scorecard has no survivorship bias.
+ */
+export const publicPools = pgTable("public_pools", {
+  poolAddress: text("pool_address").primaryKey(),
+  mint: text("mint").notNull(),
+  side: text("side").notNull().$type<"base" | "quote">(),
+  symbol: text("symbol"),
+  tokenName: text("token_name"),
+  imageUrl: text("image_url"),
+  name: text("name"),
+  dex: text("dex"),
+  fdvUsd: doublePrecision("fdv_usd"),
+  reserveUsd: doublePrecision("reserve_usd"),
+  active: boolean("active").notNull().default(true),
+  addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+  baselineUntil: timestamp("baseline_until", { withTimezone: true }),
+});
+
+/**
+ * What the price did in the hour after a moment, from CoinGecko 1-minute candles. One row per alert, plus
+ * "baseline" rows at every 15-minute mark of the same pools, measured by the same function.
+ */
+export const priceOutcomes = pgTable(
+  "price_outcomes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    kind: text("kind").notNull().$type<"alert" | "baseline">(),
+    alertId: uuid("alert_id").references(() => alerts.id, { onDelete: "cascade" }).unique(),
+    poolAddress: text("pool_address").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    priceUsd: doublePrecision("price_usd").notNull(),
+    change15Pct: doublePrecision("change_15_pct").notNull(),
+    change60Pct: doublePrecision("change_60_pct").notNull(),
+    /** Lowest 1-minute close in the next 60 minutes, vs the price at the moment. */
+    worst60Pct: doublePrecision("worst_60_pct").notNull(),
+  },
+  (t) => [uniqueIndex("outcome_baseline").on(t.poolAddress, t.at).where(sql`kind = 'baseline'`), index("outcome_at").on(t.at)],
+);
 
 /** Worker → web liveness, one row per worker instance. */
 export const workerHeartbeat = pgTable("worker_heartbeat", {

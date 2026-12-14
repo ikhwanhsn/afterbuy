@@ -110,7 +110,7 @@ export default async function Roadmap() {
           to make it the thing every long-tail holder runs in the background.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Link href="/dashboard" className="btn btn-primary">Try it now</Link>
+          <Link href="/live" className="btn btn-primary">Watch it live</Link>
           <a href={REPO} target="_blank" rel="noreferrer" className="btn btn-ghost">Read the code</a>
         </div>
       </section>

@@ -46,8 +46,9 @@ export interface DetectorResult {
 }
 
 export interface Thresholds {
-  sellTakeover: { ratio: number; minSellers: number; minSellUsd: number };
-  sellWave: { multiple: number; minSellUsd: number };
+  /** minNetSellPct: sells minus buys in 5 minutes, as a percent of the pool's liquidity. */
+  sellTakeover: { ratio: number; minSellers: number; minSellUsd: number; minNetSellPct: number };
+  sellWave: { multiple: number; minSellUsd: number; minNetSellPct: number };
   priceBreakdown: { dropPct: number; windowMin: number };
   liquidityLeaving: { dropPct: number; windowMin: number; removeMinPctOfReserve: number };
   holderExit: { dropPct: number; topN: number };
@@ -56,9 +57,10 @@ export interface Thresholds {
   exposureWarnPct: number;
 }
 
+// Net selling of 1% of liquidity moves a standard constant-product pool by roughly 4%. Less than that is noise to a holder.
 export const DEFAULT_THRESHOLDS: Thresholds = {
-  sellTakeover: { ratio: 3, minSellers: 5, minSellUsd: 2000 },
-  sellWave: { multiple: 4, minSellUsd: 1000 },
+  sellTakeover: { ratio: 3, minSellers: 5, minSellUsd: 2000, minNetSellPct: 1 },
+  sellWave: { multiple: 4, minSellUsd: 1000, minNetSellPct: 1 },
   priceBreakdown: { dropPct: 20, windowMin: 15 },
   liquidityLeaving: { dropPct: 30, windowMin: 30, removeMinPctOfReserve: 10 },
   holderExit: { dropPct: 50, topN: 10 },
@@ -95,7 +97,8 @@ export interface Exposure {
 
 export interface AlertBundle {
   token: { mint: string; symbol: string | null; name: string | null };
-  pool: { address: string; name: string | null; dex: string | null };
+  /** `side`: which side of the pool the held token is (missing on alerts from before 14 Dec 2026). */
+  pool: { address: string; name: string | null; dex: string | null; side?: "base" | "quote" };
   severity: Severity;
   detectedAt: string;
   detectors: DetectorResult[];

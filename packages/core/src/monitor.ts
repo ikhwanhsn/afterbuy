@@ -39,6 +39,8 @@ export function flipWindow(w: PoolStatsWindow | null | undefined): PoolStatsWind
 }
 
 const KEEP_MS = 2 * 60 * 60_000;
+/** Bounds memory per pool; thinPrices keeps a busy pool inside it without losing a window's high or latest price. */
+const MAX_PRICE_POINTS = 1500;
 
 export class PoolMonitor {
   latestStats: { msg: PoolStatsMsg; m5: PoolStatsWindow | null; h1: PoolStatsWindow | null; ref: EvidenceRef } | null = null;
@@ -86,6 +88,7 @@ export class PoolMonitor {
           price = d.pu / d.pc;
         }
         this.prices.push({ t: d.t, priceUsd: price, ref: this.ref(line, d.t) });
+        this.thinPrices();
         return true;
       }
       if (isOhlcv(d) && d.pa === this.id.pool && d.c != null && d.to === this.id.side) {
@@ -135,9 +138,10 @@ export class PoolMonitor {
     const s = this.latestStats;
     // Pool stats older than 10 minutes describe a window that has moved on; don't fire on them.
     const fresh = s && now - s.msg.t * 1000 <= 10 * 60_000 ? s : null;
+    const reserve = this.reserves.at(-1) ?? null;
     const results: DetectorResult[] = [
-      sellTakeover({ m5: fresh?.m5, ref: fresh?.ref ?? null }, th.sellTakeover),
-      sellWave({ m5: fresh?.m5, h1: fresh?.h1, ref: fresh?.ref ?? null }, th.sellWave),
+      sellTakeover({ m5: fresh?.m5, ref: fresh?.ref ?? null, reserve }, th.sellTakeover),
+      sellWave({ m5: fresh?.m5, h1: fresh?.h1, ref: fresh?.ref ?? null, reserve }, th.sellWave),
       priceBreakdown({ points: this.prices, now }, th.priceBreakdown),
       liquidityLeaving({ reserves: this.reserves, removes: this.removes, now }, th.liquidityLeaving),
       holderExit(
@@ -162,10 +166,22 @@ export class PoolMonitor {
     return out;
   }
 
+  /** Within each 5-second bucket keep only the highest and the latest trade: the detector needs nothing else. */
+  private thinPrices() {
+    const n = this.prices.length;
+    if (n < 3) return;
+    const [a, b, c] = [this.prices[n - 3]!, this.prices[n - 2]!, this.prices[n - 1]!];
+    const bucket = (p: PricePoint) => Math.floor(p.t / 5000);
+    if (bucket(a) !== bucket(c) || bucket(b) !== bucket(c)) return;
+    const drop = b.priceUsd >= a.priceUsd ? a : b;
+    this.prices.splice(drop === a ? n - 3 : n - 2, 1);
+    this.raw.delete(drop.ref.id);
+  }
+
   private prune(now: number) {
     const cut = now - KEEP_MS;
     const keep = new Set<string>();
-    this.prices = this.prices.filter((p) => p.t >= cut).slice(-3000);
+    this.prices = this.prices.filter((p) => p.t >= cut).slice(-MAX_PRICE_POINTS);
     this.reserves = this.reserves.filter((p) => p.t >= cut);
     this.removes = this.removes.filter((p) => p.t >= cut);
     for (const p of this.prices) keep.add(p.ref.id);

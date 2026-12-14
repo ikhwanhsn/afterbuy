@@ -1,0 +1,9 @@
+{
+  "pool": "Crq38vJWRE7tB4iABufAATTh6QUKaidQtMDueiJkGoX4",
+  "mint": "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+  "side": "base",
+  "symbol": "AMC",
+  "title": "AMC warning · alert 2026-12-13T23:53:58.128Z",
+  "alertId": "50227f87-0b42-459c-b4f3-c93c5bf75702",
+  "note": "Real CoinGecko WebSocket/REST messages as received by the Afterbuy worker. Timestamps are original UTC."
+}

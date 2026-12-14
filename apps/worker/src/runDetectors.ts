@@ -15,6 +15,7 @@ import {
   type Lang,
   type RecordedLine,
   type Status,
+  type Thresholds,
 } from "@afterbuy/core";
 import { CoinGeckoError, type CoinGeckoRest } from "@afterbuy/core/server";
 import { alertEvidence, alerts, poolSnapshots, poolState, telegramLinks, type Db } from "@afterbuy/core/db";
@@ -26,6 +27,8 @@ import { renderAlert, type TelegramBot } from "./telegram";
 import type { StreamManager } from "./wsClient";
 
 const ALERT_STATE_MS = 30 * 60_000;
+/** Stands in for a user id in debounce keys of public-board alerts. */
+const PUBLIC = "public";
 
 export interface EngineDeps {
   db: Db;
@@ -88,7 +91,7 @@ export class Engine {
       .where(gt(alerts.detectedAt, since))
       .orderBy(desc(alerts.detectedAt));
     for (const r of rows) {
-      const k = `${r.userId}:${r.pool}`;
+      const k = `${r.userId ?? PUBLIC}:${r.pool}`;
       if (!this.lastAlert.has(k)) this.lastAlert.set(k, { at: r.at.getTime(), severity: r.severity as Status });
     }
   }
@@ -97,7 +100,7 @@ export class Engine {
     this.registry = reg;
     for (const [pool, wp] of reg) {
       if (!this.monitors.has(pool)) this.monitors.set(pool, new PoolMonitor({ pool, mint: wp.mint, side: wp.side }));
-      const sym = wp.watchers[0]?.symbol ?? null;
+      const sym = wp.symbol;
       void this.d.recorder.writeMeta(pool, { mint: wp.mint, side: wp.side, symbol: sym, title: `${sym ?? wp.mint.slice(0, 6)} · ${wp.name ?? pool.slice(0, 6)}` }).catch(() => {});
     }
     for (const pool of [...this.monitors.keys()]) if (!reg.has(pool)) this.monitors.delete(pool);
@@ -191,20 +194,22 @@ export class Engine {
     await this.writeState(pool, wp, m, display.status, now);
 
     let anyFired = display.status !== "ok";
-    for (const w of wp.watchers) {
-      let ev = m.evaluate(now, w.thresholds);
+    const audience: Array<{ id: string; watcher: Watcher | null; thresholds: Thresholds }> = wp.watchers.map((w) => ({ id: w.userId, watcher: w, thresholds: w.thresholds }));
+    if (wp.isPublic) audience.push({ id: PUBLIC, watcher: null, thresholds: DEFAULT_THRESHOLDS });
+    for (const a of audience) {
+      let ev = m.evaluate(now, a.thresholds);
       if (ev.status === "ok") continue;
       anyFired = true;
-      const key = `${w.userId}:${pool}`;
-      if (!shouldAlert(ev.status, this.lastAlert.get(key) ?? null, now, w.thresholds.debounceMin)) continue;
+      const key = `${a.id}:${pool}`;
+      if (!shouldAlert(ev.status, this.lastAlert.get(key) ?? null, now, a.thresholds.debounceMin)) continue;
       // Before alerting, look for remove-liquidity events so the alert can name a cause if there is one.
       if (!this.liqUnsupported.has(pool)) {
         await this.pollLiquidity([pool], true);
-        ev = m.evaluate(now, w.thresholds);
+        ev = m.evaluate(now, a.thresholds);
         if (ev.status === "ok") continue;
       }
       this.lastAlert.set(key, { at: now, severity: ev.status });
-      await this.createAlert(wp, w, m, ev.results, ev.status as Exclude<Status, "ok">, now).catch((e) => log.error("create alert failed", e));
+      await this.createAlert(wp, a.watcher, m, ev.results, ev.status as Exclude<Status, "ok">, now).catch((e) => log.error("create alert failed", e));
     }
     if (anyFired) {
       const was = this.alertStateUntil.get(pool) ?? 0;
@@ -262,16 +267,17 @@ export class Engine {
     }
   }
 
-  private async createAlert(wp: WatchedPool, w: Watcher, m: PoolMonitor, results: DetectorResult[], severity: Exclude<Status, "ok">, now: number) {
+  private async createAlert(wp: WatchedPool, w: Watcher | null, m: PoolMonitor, results: DetectorResult[], severity: Exclude<Status, "ok">, now: number) {
     const fired = results.filter((r) => r.fired);
     const price = m.prices.at(-1)?.priceUsd ?? null;
     const reserve = m.reserves.at(-1)?.reserveUsd ?? null;
-    const exposure = computeExposure(w.balance, price, reserve, w.thresholds.exposureWarnPct);
+    const exposure = w ? computeExposure(w.balance, price, reserve, w.thresholds.exposureWarnPct) : null;
+    const symbol = w?.symbol ?? wp.symbol;
     const liq = fired.find((r) => r.detector === "liquidityLeaving");
     const causeKnown = (liq?.metrics.removeEvents ?? 0) > 0 || fired.some((r) => r.detector === "holderExit");
     const bundle: AlertBundle = {
-      token: { mint: wp.mint, symbol: w.symbol, name: w.name },
-      pool: { address: wp.pool, name: wp.name, dex: wp.dex },
+      token: { mint: wp.mint, symbol, name: w?.name ?? wp.tokenName },
+      pool: { address: wp.pool, name: wp.name, dex: wp.dex, side: wp.side },
       severity,
       detectedAt: new Date(now).toISOString(),
       detectors: results,
@@ -282,10 +288,10 @@ export class Engine {
     const [row] = await this.d.db
       .insert(alerts)
       .values({
-        userId: w.userId,
-        walletAddress: w.walletAddress,
+        userId: w?.userId ?? null,
+        walletAddress: w?.walletAddress ?? null,
         mint: wp.mint,
-        symbol: w.symbol,
+        symbol,
         poolAddress: wp.pool,
         poolName: wp.name,
         severity,
@@ -312,8 +318,8 @@ export class Engine {
         })),
       );
     }
-    log.info(`ALERT ${severity} ${w.symbol ?? wp.mint} pool=${wp.pool} user=${w.userId.slice(0, 8)} detectors=${fired.map((r) => r.detector).join(",")}`);
-    await this.notify(row.id, wp, w, bundle, text.en, text.id).catch((e) => log.warn("telegram send failed", e));
+    log.info(`ALERT ${severity} ${symbol ?? wp.mint} pool=${wp.pool} user=${w?.userId.slice(0, 8) ?? PUBLIC} detectors=${fired.map((r) => r.detector).join(",")}`);
+    if (w) await this.notify(row.id, wp, w, bundle, text.en, text.id).catch((e) => log.warn("telegram send failed", e));
   }
 
   private async notify(alertId: string, wp: WatchedPool, w: Watcher, bundle: AlertBundle, en: string, id: string) {

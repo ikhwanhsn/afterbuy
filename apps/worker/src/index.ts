@@ -6,7 +6,9 @@ import { CoinGeckoRest } from "@afterbuy/core/server";
 import { closeDb, getDb, workerHeartbeat } from "@afterbuy/core/db";
 import { loadConfig } from "./config";
 import { log } from "./log";
+import { measureOutcomes } from "./outcomes";
 import { loadRegistry } from "./poolRegistry";
+import { pruneSnapshots, refreshPublicPools } from "./publicWatch";
 import { Recorder } from "./recorder";
 import { Engine } from "./runDetectors";
 import { TelegramBot } from "./telegram";
@@ -48,6 +50,8 @@ async function main() {
     engine.syncStream();
     if (reg.size !== before) log.info(`watching ${reg.size} pools`);
   };
+  // A CoinGecko hiccup here must not stop the worker: holders' pools matter more than the public board.
+  await refreshPublicPools(db, cg, cfg.PUBLIC_POOLS).catch((e) => log.warn("public board refresh failed", e));
   await syncRegistry();
   telegram?.start();
   log.info(`worker started: telegram=${telegram ? "on" : "off"} llm=${cfg.OPENROUTER_API_KEY && cfg.LLM_MODEL ? cfg.LLM_MODEL : "template"} record=${cfg.RECORD_STREAM}`);
@@ -74,6 +78,9 @@ async function main() {
     every(cfg.REST_POLL_SEC * 1000, () => engine.pollPools(), "poll-pools"),
     every(60_000, () => engine.pollLiquidity(), "poll-liquidity"),
     every(60 * 60_000, () => engine.pollHolders(), "poll-holders"),
+    every(30 * 60_000, () => refreshPublicPools(db, cg, cfg.PUBLIC_POOLS), "public-board"),
+    every(5 * 60_000, () => measureOutcomes(db, cg), "outcomes"),
+    every(60 * 60_000, () => pruneSnapshots(db), "prune"),
     every(5_000, async () => {
       if (!stateChanged) return;
       stateChanged = false;
@@ -90,6 +97,7 @@ async function main() {
   // First REST pass right away so the dashboard has prices before the first stream message.
   void engine.pollPools().then(() => engine.evaluate(true));
   void engine.pollHolders();
+  void measureOutcomes(db, cg).catch((e) => log.warn("outcomes failed", e));
 
   // Optional health endpoint. On hosts that require an HTTP port (e.g. a Render free web service),
   // set PORT. Exposes no data beyond liveness counts.

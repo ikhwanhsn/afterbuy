@@ -2,6 +2,7 @@ import { Attribution } from "@/components/Attribution";
 import { ReplayPlayer } from "@/components/ReplayPlayer";
 import { listRecordings } from "@/lib/recordings";
 
+export const metadata = { title: "Replay · Afterbuy", description: "Real recorded CoinGecko stream data, replayed through the same detectors that run live." };
 export const dynamic = "force-dynamic";
 
 export default async function ReplayPage() {

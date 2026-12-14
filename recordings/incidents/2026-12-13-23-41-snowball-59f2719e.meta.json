@@ -1,0 +1,9 @@
+{
+  "pool": "4KfHWqcSJWsrTq19FLzFYm3cGN4oASAj7ZCiUoFx16KS",
+  "mint": "Gbu7JAKhTVtGyRryg8cYPiKNhonXpUqbrZuCDjfUpump",
+  "side": "base",
+  "symbol": "snowball",
+  "title": "snowball watch · alert 2026-12-13T23:41:37.833Z",
+  "alertId": "59f2719e-90d8-4c12-abba-89292132c69d",
+  "note": "Real CoinGecko WebSocket/REST messages as received by the Afterbuy worker. Timestamps are original UTC."
+}

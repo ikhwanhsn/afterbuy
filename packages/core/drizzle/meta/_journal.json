@@ -15,6 +15,13 @@
       "when": 1796665728279,
       "tag": "0001_auth_nonces",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797204690210,
+      "tag": "0002_public_watch",
+      "breakpoints": true
     }
   ]
 }

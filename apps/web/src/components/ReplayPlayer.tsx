@@ -16,6 +16,7 @@ import {
 import type { RecordingMeta } from "@/lib/recordings";
 import { MetricsTable } from "./AlertCard";
 import { StatusBadge } from "./Badges";
+import { IncidentTimeline, type SeriesPoint } from "./IncidentTimeline";
 import { LiveFlowBar } from "./LiveFlowBar";
 
 interface ReplayAlert {
@@ -30,13 +31,15 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
   const [lines, setLines] = useState<RecordedLine[]>([]);
   const [loading, setLoading] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(10);
+  const [speed, setSpeed] = useState(60);
   const [clock, setClock] = useState(0);
   const [view, setView] = useState<{ status: Status; m5: { bvo: number | null; svo: number | null; b: number | null; s: number | null } | null; price: number | null; reserve: number | null; idx: number }>({ status: "ok", m5: null, price: null, reserve: null, idx: 0 });
   const [alerts, setAlerts] = useState<ReplayAlert[]>([]);
   const mon = useRef<PoolMonitor | null>(null);
   const idx = useRef(0);
   const last = useRef<{ at: number; severity: Status } | null>(null);
+  const time = useRef(0);
+  const [series, setSeries] = useState<{ price: SeriesPoint[]; reserve: SeriesPoint[] }>({ price: [], reserve: [] });
 
   function reset(ls = lines, meta = sel) {
     if (!meta) return;
@@ -44,7 +47,9 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
     idx.current = 0;
     last.current = null;
     setAlerts([]);
-    setClock(ls.length ? Date.parse(ls[0]!.receivedAt) : 0);
+    time.current = ls.length ? Date.parse(ls[0]!.receivedAt) : 0;
+    setClock(time.current);
+    setSeries({ price: [], reserve: [] });
     setView({ status: "ok", m5: null, price: null, reserve: null, idx: 0 });
   }
 
@@ -67,37 +72,43 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
     if (!playing || !mon.current) return;
     const step = 200;
     const id = setInterval(() => {
-      setClock((c) => {
-        const next = c + step * speed;
-        const m = mon.current!;
-        while (idx.current < lines.length && Date.parse(lines[idx.current]!.receivedAt) <= next) {
-          m.ingest(lines[idx.current]!);
-          idx.current++;
-        }
-        const ev = m.evaluate(next, DEFAULT_THRESHOLDS);
-        if (shouldAlert(ev.status, last.current, next, DEFAULT_THRESHOLDS.debounceMin)) {
-          last.current = { at: next, severity: ev.status };
-          const bundle = {
-            token: { mint: sel?.mint ?? "", symbol: sel?.symbol ?? null, name: null },
-            pool: { address: sel?.pool ?? "", name: null, dex: null },
-            severity: ev.status as Exclude<Status, "ok">,
-            detectedAt: new Date(next).toISOString(),
-            detectors: ev.results,
-            exposure: null,
-            causeKnown: ev.fired.some((r) => r.detector === "holderExit" || (r.detector === "liquidityLeaving" && (r.metrics.removeEvents ?? 0) > 0)),
-          };
-          setAlerts((a) => [{ at: next, status: ev.status, fired: ev.fired, text: templateNarration(bundle, "en") }, ...a]);
-        }
-        setView({
-          status: ev.status,
-          m5: m.latestStats?.m5 ?? null,
-          price: m.prices.at(-1)?.priceUsd ?? null,
-          reserve: m.reserves.at(-1)?.reserveUsd ?? null,
-          idx: idx.current,
-        });
-        if (idx.current >= lines.length) setPlaying(false);
-        return next;
+      const next = time.current + step * speed;
+      time.current = next;
+      const m = mon.current!;
+      while (idx.current < lines.length && Date.parse(lines[idx.current]!.receivedAt) <= next) {
+        m.ingest(lines[idx.current]!);
+        idx.current++;
+      }
+      const ev = m.evaluate(next, DEFAULT_THRESHOLDS);
+      if (shouldAlert(ev.status, last.current, next, DEFAULT_THRESHOLDS.debounceMin)) {
+        last.current = { at: next, severity: ev.status };
+        const bundle = {
+          token: { mint: sel?.mint ?? "", symbol: sel?.symbol ?? null, name: null },
+          pool: { address: sel?.pool ?? "", name: null, dex: null },
+          severity: ev.status as Exclude<Status, "ok">,
+          detectedAt: new Date(next).toISOString(),
+          detectors: ev.results,
+          exposure: null,
+          causeKnown: ev.fired.some((r) => r.detector === "holderExit" || (r.detector === "liquidityLeaving" && (r.metrics.removeEvents ?? 0) > 0)),
+        };
+        setAlerts((a) => [{ at: next, status: ev.status, fired: ev.fired, text: templateNarration(bundle, "en") }, ...a]);
+      }
+      setView({
+        status: ev.status,
+        m5: m.latestStats?.m5 ?? null,
+        price: m.prices.at(-1)?.priceUsd ?? null,
+        reserve: m.reserves.at(-1)?.reserveUsd ?? null,
+        idx: idx.current,
       });
+      const newer = <T extends { t: number }>(old: SeriesPoint[], pts: T[], v: (p: T) => number) => {
+        const from = old.at(-1)?.t ?? 0;
+        const add = pts.filter((p) => p.t > from).sort((x, y) => x.t - y.t).map((p) => ({ t: p.t, v: v(p) }));
+        return add.length ? [...old, ...add] : old;
+      };
+      const { prices, reserves } = m;
+      setSeries((s) => ({ price: newer(s.price, prices, (p) => p.priceUsd), reserve: newer(s.reserve, reserves, (p) => p.reserveUsd) }));
+      if (idx.current >= lines.length) setPlaying(false);
+      setClock(next);
     }, step);
     return () => clearInterval(id);
   }, [playing, speed, lines, sel]);
@@ -166,6 +177,21 @@ export function ReplayPlayer({ recordings }: { recordings: RecordingMeta[] }) {
           <div className="tabular">{view.idx} / {lines.length}</div>
         </div>
       </div>
+
+      {series.price.length > 1 ? (
+        <div className="panel p-4">
+          <IncidentTimeline
+            price={series.price}
+            reserve={series.reserve}
+            markers={alerts.map((a) => a.at)}
+            range={first && lastAt ? [Date.parse(first), Date.parse(lastAt)] : undefined}
+            title="Replayed price and liquidity"
+            source="Recorded CoinGecko stream and REST data"
+          />
+        </div>
+      ) : (
+        <p className="text-sm text-muted">{loading ? "Loading the recording…" : "Press Play. The detectors run in your browser on the recorded messages."}</p>
+      )}
 
       <div className="space-y-3">
         {alerts.map((a) => (

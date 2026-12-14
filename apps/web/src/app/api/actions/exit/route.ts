@@ -30,7 +30,8 @@ async function loadAlert(req: Request) {
   const id = new URL(req.url).searchParams.get("alert") ?? "";
   if (!UUID.test(id)) return null;
   const [a] = await db().select().from(alerts).where(eq(alerts.id, id)).limit(1);
-  return a ?? null;
+  // Public-board alerts belong to no wallet, so there is nothing to exit.
+  return a?.walletAddress ? a : null;
 }
 
 const actionError = (message: string, status = 400) => NextResponse.json({ message }, { status, headers: ACTION_HEADERS });

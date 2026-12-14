@@ -1,4 +1,5 @@
 "use client";
+import { TokenIcon } from "./TokenIcon";
 import { fmtNum, fmtPct, fmtUsd, truncateAddress, type Lang } from "@afterbuy/core";
 import type { DashHolding } from "@/lib/dashboard";
 import { t } from "@/lib/i18n";
@@ -32,12 +33,7 @@ export function HoldingsTable({ rows, lang, onExit }: { rows: DashHolding[]; lan
               <tr key={h.mint} className="border-b border-line/60 align-middle">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
-                    {h.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={h.imageUrl} alt="" className="h-6 w-6 rounded-full" />
-                    ) : (
-                      <div className="h-6 w-6 rounded-full bg-line" />
-                    )}
+                    <TokenIcon src={h.imageUrl} />
                     <div>
                       <div className="font-semibold">{h.symbol ?? truncateAddress(h.mint)}</div>
                       <div className="text-xs text-muted tabular">{fmtNum(h.amount, 4)}</div>

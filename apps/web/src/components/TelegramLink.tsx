@@ -5,6 +5,9 @@ export function TelegramLink({ linked, active }: { linked: boolean; active: bool
   const [code, setCode] = useState<{ code: string; bot: string | null; expiresAt: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
+  if (!process.env.NEXT_PUBLIC_TELEGRAM_BOT)
+    return <p className="p-4 text-sm text-muted">Telegram alerts are built but this deployment has no bot connected. To run it, set TELEGRAM_BOT_TOKEN on the worker and NEXT_PUBLIC_TELEGRAM_BOT on the web app.</p>;
+
   async function link() {
     setErr(null);
     const res = await fetch("/api/telegram/link", { method: "POST" });

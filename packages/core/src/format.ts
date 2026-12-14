@@ -9,7 +9,7 @@ export function fmtUsd(v: number | null | undefined): string {
   const a = Math.abs(v);
   if (a >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
   if (a >= 10_000) return `$${(v / 1000).toFixed(1)}K`;
-  if (a >= 1) return `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (a >= 1) return `$${v.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
   if (a === 0) return "$0";
   return `$${Number(v.toPrecision(4))}`;
 }
@@ -102,6 +102,11 @@ export function templateNarration(b: AlertBundle, lang: Lang): string {
   const symbol = b.token.symbol ?? "this token";
   const fired = b.detectors.filter((d) => d.fired);
   const parts = fired.slice(0, 3).map((d) => detectorSentence(d, lang, symbol));
+  const flow = fired.slice(0, 3).reduce((last, d, i) => (d.metrics.netSellPctOfPool != null ? i : last), -1);
+  if (flow >= 0) {
+    const m = fired[flow]!.metrics;
+    parts[flow] += lang === "en" ? ` Net selling of ${fmtUsd(m.netSellUsd)} is ${fmtPct(m.netSellPctOfPool, 2)} of the pool's liquidity.` : ` Jual bersih ${fmtUsd(m.netSellUsd)} setara ${fmtPct(m.netSellPctOfPool, 2)} likuiditas pool.`;
+  }
   if (b.exposure) {
     parts.push(
       lang === "en"

@@ -125,6 +125,22 @@ function parsePool(item: Json, included: Json[] = []): PoolSummary {
   };
 }
 
+function parseTokens(included: Json[]): TokenMeta[] {
+  return included.filter((x) => x.type === "token").map((x) => {
+    const a = (x.attributes ?? {}) as Json;
+    return {
+      address: String(a.address ?? idToAddress(x.id) ?? ""),
+      name: typeof a.name === "string" ? a.name : null,
+      symbol: typeof a.symbol === "string" ? a.symbol : null,
+      decimals: num(a.decimals),
+      // Tokens without a logo come back as "missing.png" or "missing_large.png".
+      imageUrl:
+        typeof a.image_url === "string" && a.image_url.startsWith("https://") ? a.image_url : null,
+      coingeckoCoinId: typeof a.coingecko_coin_id === "string" ? a.coingecko_coin_id : null,
+    };
+  });
+}
+
 export class CoinGeckoRest {
   private base: string;
   private ttl: number;
@@ -200,18 +216,38 @@ export class CoinGeckoRest {
     const included = body.included ?? [];
     const pools = (body.data ?? []).map((p) => parsePool(p, included));
     pools.sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0));
-    const tokens = included.filter((x) => x.type === "token").map((x) => {
-      const a = (x.attributes ?? {}) as Json;
-      return {
-        address: String(a.address ?? idToAddress(x.id) ?? ""),
-        name: typeof a.name === "string" ? a.name : null,
-        symbol: typeof a.symbol === "string" ? a.symbol : null,
-        decimals: num(a.decimals),
-        imageUrl: typeof a.image_url === "string" && a.image_url !== "missing.png" ? a.image_url : null,
-        coingeckoCoinId: typeof a.coingecko_coin_id === "string" ? a.coingecko_coin_id : null,
-      };
-    });
+    const tokens = parseTokens(included);
     return { endpoint: "GET /onchain/networks/solana/tokens/{address}/pools", receivedAt: new Date().toISOString(), data: { pools, tokens } };
+  }
+
+  /**
+   * GET /onchain/pools/megafilter (Analyst+): live long-tail pools by volume, filtered on liquidity, FDV, age and activity.
+   */
+  async longTailPools(
+    f: { reserveMin: number; reserveMax: number; fdvMax: number; volume24hMin: number; txCountMin: number; minAgeHours: number },
+    page = 1,
+  ): Promise<RestEvidence<{ pools: PoolSummary[]; tokens: TokenMeta[] }>> {
+    const body = await this.get<{ data?: Json[]; included?: Json[] }>(
+      "/onchain/pools/megafilter",
+      {
+        networks: NETWORK,
+        reserve_in_usd_min: f.reserveMin,
+        reserve_in_usd_max: f.reserveMax,
+        fdv_usd_max: f.fdvMax,
+        h24_volume_usd_min: f.volume24hMin,
+        tx_count_min: f.txCountMin,
+        pool_created_hour_min: f.minAgeHours,
+        sort: "h24_volume_usd_desc",
+        include: "base_token,quote_token,dex",
+        page,
+      },
+    );
+    const included = body.included ?? [];
+    return {
+      endpoint: "GET /onchain/pools/megafilter",
+      receivedAt: new Date().toISOString(),
+      data: { pools: (body.data ?? []).map((p) => parsePool(p, included)), tokens: parseTokens(included) },
+    };
   }
 
   /** GET /onchain/networks/{network}/pools/multi/{addresses} — up to 50 pools per call on Analyst+. */
@@ -299,11 +335,11 @@ export class CoinGeckoRest {
   async poolOhlcv(
     pool: string,
     timeframe: "day" | "hour" | "minute",
-    opts: { aggregate?: number; beforeTimestamp?: number; limit?: number } = {},
+    opts: { aggregate?: number; beforeTimestamp?: number; limit?: number; token?: "base" | "quote" } = {},
   ): Promise<RestEvidence<Array<[number, number, number, number, number, number]>>> {
     const body = await this.get<{ data?: { attributes?: { ohlcv_list?: unknown[] } } }>(
       `/onchain/networks/${NETWORK}/pools/${pool}/ohlcv/${timeframe}`,
-      { aggregate: opts.aggregate, before_timestamp: opts.beforeTimestamp, limit: opts.limit ?? 100, currency: "usd" },
+      { aggregate: opts.aggregate, before_timestamp: opts.beforeTimestamp, limit: opts.limit ?? 100, currency: "usd", token: opts.token ?? "base" },
       60_000,
     );
     const rows = (body.data?.attributes?.ohlcv_list ?? [])

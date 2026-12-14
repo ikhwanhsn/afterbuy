@@ -20,6 +20,8 @@ const schema = z.object({
   RECORDINGS_DIR: z.string().default("recordings/raw"),
   /** Sockets this worker may open (Analyst plan: 10 connections). */
   WS_MAX_SOCKETS: z.coerce.number().int().min(1).max(10).default(8),
+  /** Size of the public watch board (0 turns it off). */
+  PUBLIC_POOLS: z.coerce.number().int().min(0).max(200).default(40),
   WS_POOLS_PER_SOCKET: z.coerce.number().int().min(1).max(100).default(100),
 });
 

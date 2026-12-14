@@ -2,7 +2,7 @@ import { and, asc, eq, gte, lte } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DETECTOR_LABEL, DISCLAIMER, fmtPct, fmtUsd, fmtUtc, truncateAddress, type AlertBundle, type Status } from "@afterbuy/core";
-import { alertEvidence, alerts, poolSnapshots } from "@afterbuy/core/db";
+import { alertEvidence, alerts, poolSnapshots, priceOutcomes } from "@afterbuy/core/db";
 import { MetricsTable } from "@/components/AlertCard";
 import { Attribution } from "@/components/Attribution";
 import { StatusBadge } from "@/components/Badges";
@@ -29,23 +29,25 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
   if (!a) notFound();
   const bundle = a.bundle as AlertBundle;
   const at = a.detectedAt.getTime();
-  const [evidence, snaps] = await Promise.all([
+  const [evidence, snaps, [outcome]] = await Promise.all([
+
     db().select().from(alertEvidence).where(eq(alertEvidence.alertId, a.id)).orderBy(asc(alertEvidence.at)),
     db()
       .select()
       .from(poolSnapshots)
-      .where(and(eq(poolSnapshots.poolAddress, a.poolAddress), gte(poolSnapshots.at, new Date(at - 60 * 60_000)), lte(poolSnapshots.at, new Date(at + 30 * 60_000))))
+      .where(and(eq(poolSnapshots.poolAddress, a.poolAddress), gte(poolSnapshots.at, new Date(at - 60 * 60_000)), lte(poolSnapshots.at, new Date(at + 60 * 60_000))))
       .orderBy(asc(poolSnapshots.at)),
+    db().select().from(priceOutcomes).where(eq(priceOutcomes.alertId, a.id)).limit(1),
   ]);
 
   // Price history: CoinGecko pool OHLCV (1-minute candles) around the alert; fall back to our own snapshots.
   let price: SeriesPoint[] = [];
   let chartSource = "Afterbuy pool snapshots (CoinGecko stream + REST)";
   try {
-    const before = Math.min(Math.floor(Date.now() / 1000), Math.floor(at / 1000) + 30 * 60);
-    const o = await cg().poolOhlcv(a.poolAddress, "minute", { aggregate: 1, beforeTimestamp: before, limit: 90 });
+    const before = Math.min(Math.floor(Date.now() / 1000), Math.floor(at / 1000) + 60 * 60);
+    const o = await cg().poolOhlcv(a.poolAddress, "minute", { aggregate: 1, beforeTimestamp: before, limit: 120, token: bundle.pool.side ?? "base" });
     price = o.data.map((r) => ({ t: r[0] * 1000, v: r[4] })).sort((x, y) => x.t - y.t);
-    if (price.length) chartSource = `Price: ${o.endpoint} (1m close, ${bundle.pool.name ?? "pool"} base token). Liquidity: Afterbuy snapshots of reserve_in_usd.`;
+    if (price.length) chartSource = `Price: ${o.endpoint} (1m close). Liquidity: Afterbuy snapshots of reserve_in_usd.`;
   } catch {
     /* no key or plan: use snapshots */
   }
@@ -61,7 +63,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
           <h1 className="text-2xl font-bold">{a.symbol ?? truncateAddress(a.mint)} · {a.poolName ?? truncateAddress(a.poolAddress)}</h1>
         </div>
         <p className="text-sm text-muted">
-          Detected {fmtUtc(a.detectedAt)} · wallet {truncateAddress(a.walletAddress)} · pool{" "}
+          Detected {fmtUtc(a.detectedAt)} · {a.walletAddress ? `wallet ${truncateAddress(a.walletAddress)}` : "public watch board"} · pool{" "}
           <a className="underline" href={`https://www.geckoterminal.com/solana/pools/${a.poolAddress}`} target="_blank" rel="noreferrer">{truncateAddress(a.poolAddress, 6)}</a>
         </p>
       </header>
@@ -73,7 +75,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
       </section>
 
       <section className="panel p-4">
-        <IncidentTimeline price={price} reserve={reserve} markerAt={at} title="Price and liquidity around the alert" source={chartSource} />
+        <IncidentTimeline price={price} reserve={reserve} markers={[at]} title="Price and liquidity around the alert" source={chartSource} />
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
@@ -110,6 +112,18 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
       </section>
 
       <section className="panel p-4 text-sm">
+        <h2 className="mb-2 font-semibold">What the price did next</h2>
+        {outcome ? (
+          <p className="tabular">
+            From {fmtUsd(outcome.priceUsd)} at the alert: {fmtPct(outcome.change15Pct)} after 15 minutes, {fmtPct(outcome.change60Pct)} after an hour, lowest {fmtPct(outcome.worst60Pct)} in between.{" "}
+            <span className="text-muted">CoinGecko 1-minute closes. All results, good or bad, are in the <a className="underline" href="/live#scorecard">scorecard</a>.</span>
+          </p>
+        ) : (
+          <p className="text-muted">{a.walletAddress ? "Measured for public-board alerts only." : "Measured one hour after the alert."}</p>
+        )}
+      </section>
+
+      {a.walletAddress && <section className="panel p-4 text-sm">
         <h2 className="mb-2 font-semibold">What the holder did</h2>
         {a.exitSignature ? (
           <p>
@@ -119,7 +133,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         ) : (
           <p className="text-muted">No exit recorded.</p>
         )}
-      </section>
+      </section>}
 
       <footer className="flex flex-wrap justify-between gap-2 text-xs text-muted">
         <Attribution />

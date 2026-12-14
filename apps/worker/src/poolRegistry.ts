@@ -1,7 +1,7 @@
 // Which pools to watch, and who watches each one. Reloaded from the DB every 30s.
 import { and, asc, eq } from "drizzle-orm";
 import { resolveThresholds, type Lang, type Thresholds } from "@afterbuy/core";
-import { holdings, users, wallets, watchedPools, type Db } from "@afterbuy/core/db";
+import { holdings, publicPools, users, wallets, watchedPools, type Db } from "@afterbuy/core/db";
 
 export interface Watcher {
   userId: string;
@@ -21,6 +21,10 @@ export interface WatchedPool {
   name: string | null;
   dex: string | null;
   watchers: Watcher[];
+  symbol: string | null;
+  tokenName: string | null;
+  /** On the public board: alerts also fire with default thresholds and no user attached. */
+  isPublic: boolean;
 }
 
 export async function loadRegistry(db: Db, maxPoolsPerUser: number): Promise<Map<string, WatchedPool>> {
@@ -56,7 +60,7 @@ export async function loadRegistry(db: Db, maxPoolsPerUser: number): Promise<Map
     perUser.set(r.userId, n + 1);
     let wp = out.get(r.pool);
     if (!wp) {
-      wp = { pool: r.pool, mint: r.mint, side: r.side === "quote" ? "quote" : "base", name: r.name, dex: r.dex, watchers: [] };
+      wp = { pool: r.pool, mint: r.mint, side: r.side === "quote" ? "quote" : "base", name: r.name, dex: r.dex, symbol: r.symbol, tokenName: r.tokenName, isPublic: false, watchers: [] };
       out.set(r.pool, wp);
     }
     wp.watchers.push({
@@ -69,6 +73,12 @@ export async function loadRegistry(db: Db, maxPoolsPerUser: number): Promise<Map
       symbol: r.symbol,
       name: r.tokenName,
     });
+  }
+  for (const p of await db.select().from(publicPools).where(eq(publicPools.active, true))) {
+    const wp = out.get(p.poolAddress);
+    // Same pool watched by a holder of the other side: the holder's perspective wins, the public alert is skipped.
+    if (wp) wp.isPublic = wp.mint === p.mint;
+    else out.set(p.poolAddress, { pool: p.poolAddress, mint: p.mint, side: p.side, name: p.name, dex: p.dex, watchers: [], symbol: p.symbol, tokenName: p.tokenName, isPublic: true });
   }
   return out;
 }

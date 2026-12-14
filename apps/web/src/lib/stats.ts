@@ -1,6 +1,7 @@
 import "server-only";
 import { count, eq, isNotNull, sql } from "drizzle-orm";
-import { alerts, users, watchedPools, workerHeartbeat } from "@afterbuy/core/db";
+import { alerts, publicPools, users, watchedPools, workerHeartbeat } from "@afterbuy/core/db";
+import { unionAll } from "drizzle-orm/pg-core";
 import { db } from "./db";
 
 export type PublicStats = {
@@ -17,7 +18,12 @@ export async function publicStats(): Promise<PublicStats | null> {
     const d = db();
     const [[u], [p], [a], [e], [hb]] = await Promise.all([
       d.select({ n: count() }).from(users),
-      d.select({ n: sql<number>`count(distinct ${watchedPools.poolAddress})::int` }).from(watchedPools).where(eq(watchedPools.active, true)),
+      d.select({ n: sql<number>`count(distinct pool_address)::int` }).from(
+        unionAll(
+          d.select({ pool: watchedPools.poolAddress }).from(watchedPools).where(eq(watchedPools.active, true)),
+          d.select({ pool: publicPools.poolAddress }).from(publicPools).where(eq(publicPools.active, true)),
+        ).as("p"),
+      ),
       d.select({ n: count() }).from(alerts),
       d.select({ n: count() }).from(alerts).where(isNotNull(alerts.exitSignature)),
       d.select({ at: workerHeartbeat.at }).from(workerHeartbeat).limit(1),

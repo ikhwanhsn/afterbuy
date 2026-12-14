@@ -5,4 +5,5 @@ export * from "./detectors";
 export * from "./monitor";
 export * from "./format";
 export * from "./tokens";
+export * from "./outcomes";
 export type { PoolSummary, TopHolder, LiquidityEvent, TokenMeta } from "./coingecko/rest";

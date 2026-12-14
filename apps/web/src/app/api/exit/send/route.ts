@@ -1,8 +1,6 @@
-import { and, eq } from "drizzle-orm";
 import { VersionedTransaction } from "@solana/web3.js";
 import { z } from "zod";
-import { alerts } from "@afterbuy/core/db";
-import { db } from "@/lib/db";
+import { recordExit } from "@/lib/recordExit";
 import { errorResponse, json, requireSession } from "@/lib/http";
 import { connection } from "@/lib/solana";
 
@@ -41,9 +39,7 @@ export async function POST(req: Request) {
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
-    if (status === "confirmed" && b.alertId) {
-      await db().update(alerts).set({ resolvedAt: new Date(), exitSignature: signature }).where(and(eq(alerts.id, b.alertId), eq(alerts.userId, s.uid)));
-    }
+    if (status === "confirmed" && b.alertId) await recordExit(b.alertId, s, signature);
     return json({ signature, status, error, solscan: `https://solscan.io/tx/${signature}` });
   } catch (e) {
     return errorResponse(e);

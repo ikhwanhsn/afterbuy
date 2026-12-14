@@ -28,6 +28,16 @@ describe("sellTakeover", () => {
     expect(r.severity).toBe("warning");
     expect(r.metrics.sellBuyRatio).toBeUndefined();
   });
+  it("needs net selling that matters to the pool", () => {
+    const m5 = win({ svo: 4000, bvo: 1000, sl: 8 });
+    const reserve = (reserveUsd: number) => ({ t: 0, reserveUsd, ref: ref("r") });
+    const big = sellTakeover({ m5, ref: ref("a"), reserve: reserve(400_000) }, T.sellTakeover);
+    expect(big.fired).toBe(false);
+    const small = sellTakeover({ m5, ref: ref("a"), reserve: reserve(100_000) }, T.sellTakeover);
+    expect(small.fired).toBe(true);
+    expect(small.metrics.netSellPctOfPool).toBe(3);
+    expect(small.evidenceRefs.map((x) => x.id)).toEqual(["a", "r"]);
+  });
   it("skips without data", () => {
     const r = sellTakeover({ m5: null, ref: null }, T.sellTakeover);
     expect(r.fired).toBe(false);
@@ -44,6 +54,9 @@ describe("sellWave", () => {
   });
   it("does not fire below the multiple", () => {
     expect(sellWave({ m5: win({ svo: 3900 }), h1: win({ svo: 12000 }), ref: null }, T.sellWave).fired).toBe(false);
+  });
+  it("does not fire when buyers absorb the wave", () => {
+    expect(sellWave({ m5: win({ svo: 7000, bvo: 42000 }), h1: win({ svo: 12000 }), ref: null }, T.sellWave).fired).toBe(false);
   });
   it("ignores dust pools", () => {
     expect(sellWave({ m5: win({ svo: 500 }), h1: win({ svo: 600 }), ref: null }, T.sellWave).fired).toBe(false);

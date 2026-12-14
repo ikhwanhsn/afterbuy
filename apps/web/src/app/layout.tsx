@@ -22,10 +22,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <img src="/icon.svg" alt="" width={24} height={24} />
                 Afterbuy
               </Link>
-              <div className="flex items-center gap-5 text-sm text-muted">
-                <Link href="/dashboard" className="hover:text-white">Dashboard</Link>
+              <div className="flex items-center gap-4 text-sm sm:gap-5 text-muted">
+                <Link href="/live" className="hover:text-white">Live</Link>
+                <Link href="/check" className="hover:text-white">Check<span className="hidden sm:inline"> a wallet</span></Link>
                 <Link href="/replay" className="hover:text-white">Replay</Link>
-                <Link href="/roadmap" className="hover:text-white">Roadmap</Link>
+                <Link href="/dashboard" className="hover:text-white">Dashboard</Link>
               </div>
             </nav>
           </header>
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted">
               <Attribution />
+              <Link href="/roadmap" className="hover:text-white">Roadmap</Link>
               <span>{DISCLAIMER}</span>
             </div>
           </footer>
