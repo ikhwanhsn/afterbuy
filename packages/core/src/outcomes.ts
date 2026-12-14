@@ -15,9 +15,10 @@ const MIN = 60_000;
 export const OUTCOME_WINDOW_MS = 60 * MIN;
 
 /**
- * Price path after `at`. Only candles that had closed by `at` set the starting price, so nothing after the moment
- * leaks into it. A minute without trades has no candle: the last close carries forward. "Worst" uses closes, not
- * wicks, so one odd print cannot make an alert look right. Null when there is no price before `at`.
+ * Price path after `at`. It starts from the close of the minute that contains `at`: an alert often fires seconds after
+ * a crash, and the last candle closed before it would still hold the old price and count that crash as a result of the
+ * alert. A minute without trades has no candle: the last close carries forward. "Worst" uses closes, not wicks, so one
+ * odd print cannot make an alert look right. Null when there is no price yet.
  */
 export function outcomeAt(candles: Candle[], at: number): Outcome | null {
   const cs = [...candles].filter((c) => c[4] > 0).sort((a, b) => a[0] - b[0]);
@@ -29,15 +30,16 @@ export function outcomeAt(candles: Candle[], at: number): Outcome | null {
     }
     return v;
   };
-  const start = closeBy(at);
+  const from = Math.ceil(at / MIN) * MIN;
+  const start = closeBy(from);
   if (start == null) return null;
   let worst = start;
   for (const c of cs) {
     const closedAt = c[0] * 1000 + MIN;
-    if (closedAt > at && closedAt <= at + OUTCOME_WINDOW_MS && c[4] < worst) worst = c[4];
+    if (closedAt > from && closedAt <= from + OUTCOME_WINDOW_MS && c[4] < worst) worst = c[4];
   }
   const pct = (v: number) => ((v - start) / start) * 100;
-  return { priceUsd: start, change15Pct: pct(closeBy(at + 15 * MIN)!), change60Pct: pct(closeBy(at + OUTCOME_WINDOW_MS)!), worst60Pct: pct(worst) };
+  return { priceUsd: start, change15Pct: pct(closeBy(from + 15 * MIN)!), change60Pct: pct(closeBy(from + OUTCOME_WINDOW_MS)!), worst60Pct: pct(worst) };
 }
 
 /** Every 15-minute UTC mark in (from, to]. */

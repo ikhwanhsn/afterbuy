@@ -22,6 +22,13 @@
       "when": 1797204690210,
       "tag": "0002_public_watch",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797215021744,
+      "tag": "0003_remeasure_alerts",
+      "breakpoints": true
     }
   ]
 }

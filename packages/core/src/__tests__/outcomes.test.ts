@@ -6,7 +6,14 @@ const T0 = Date.UTC(2026, 0, 1, 12, 0, 0);
 const c = (min: number, close: number): Candle => [(T0 + min * 60_000) / 1000, close, close, close, close, 1];
 
 describe("outcomeAt", () => {
-  it("starts from the last candle closed before the moment, never from a later one", () => {
+  it("does not count a crash that happened before the alert in the same minute", () => {
+    // 100 until T0, the crash to 75 prints in the next minute, and the alert fires 41 seconds into it.
+    const o = outcomeAt([c(-1, 100), c(0, 75), c(1, 74), c(30, 78)], T0 + 41_000)!;
+    expect(o.priceUsd).toBe(75);
+    expect(o.worst60Pct).toBeCloseTo(-1.33, 1);
+    expect(o.change60Pct).toBeCloseTo(4);
+  });
+  it("starts an exact-minute moment from the candle that just closed", () => {
     // The candle that opens at T0 closes a minute later, so it must not set the starting price.
     const o = outcomeAt([c(-2, 10), c(-1, 8), c(0, 4)], T0)!;
     expect(o.priceUsd).toBe(8);

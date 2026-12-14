@@ -141,7 +141,7 @@ All windows are from the held token's perspective: if the token is the pool's qu
 `/live#scorecard` answers this with data, not claims. The math is in [`packages/core/src/outcomes.ts`](packages/core/src/outcomes.ts), tested in [`outcomes.test.ts`](packages/core/src/__tests__/outcomes.test.ts).
 
 - **What is measured:** change after 15 and 60 minutes, and the lowest 1-minute close in that hour. Closes, not wicks, so one odd print cannot make an alert look right.
-- **No look-ahead:** the starting price is the last candle that had already closed when the alert fired.
+- **No credit for the past:** an alert is measured from the close of the minute it fired in, so a fall that had already happened never counts as a hit. Until 14 Dec, 02:30 UTC we started one candle earlier and did count it; every alert was measured again after the fix.
 - **Fair comparison:** the same function measures every ordinary 15-minute mark of the same pools. Each alert is compared with its own pool, because alerts cluster in volatile pools and a plain average would flatter them.
 - **No survivorship bias:** pools join the board by a fixed rule (`PUBLIC_BOARD_RULE` in [`tokens.ts`](packages/core/src/tokens.ts)) and stay 72 hours whatever the price does.
 - **Limits:** the sample is days, not months. Alerts in one pool are not independent. Rows with fewer than 20 alerts are marked. A minute without trades carries the last price forward, so a pool nobody can trade any more looks flat.
