@@ -20,7 +20,7 @@ const shipped: { t: string; d: string; href: string }[] = [
   { t: "Five deterministic detectors", d: "Sell takeover, sell wave, price breakdown, liquidity leaving, top-holder exit. Unit-tested.", href: `${REPO}/tree/main/packages/core/src/detectors` },
   { t: "Numbers you can trace", d: "Every number in an alert links to the message or response it came from. An LLM may narrate; a validator rejects any number it invents.", href: code("packages/core/src/format.ts") },
   { t: "User-signed exit", d: "Jupiter quote, full cost review, unsigned transaction, you sign. Also as a Solana Action (Blink).", href: `${REPO}/tree/main/apps/web/src/app/api/exit` },
-  { t: "Telegram + Bahasa Indonesia", d: "Alerts where holders already are, in English or Bahasa.", href: code("apps/worker/src/telegram.ts") },
+  { t: "English + Bahasa Indonesia", d: "Alerts and the dashboard in either language.", href: code("apps/web/src/lib/i18n.ts") },
   { t: "Incident pages + replay", d: "Public timeline per alert; /replay runs recorded real stream data through the same detectors.", href: "/replay" },
   { t: "Public board + scorecard", d: "40 real pools watched without a wallet. Every alert is measured an hour later against ordinary moments in the same pools, good or bad.", href: "/live#scorecard" },
   { t: "Wallet exit check", d: "Paste any wallet: paper value next to what live Jupiter quotes would return.", href: "/check" },
@@ -56,6 +56,7 @@ const phases: Phase[] = [
     title: "Reach: meet holders where they trade",
     why: "Long-tail holders live in Telegram and on their phones. The alert has to reach them in seconds and the exit has to be one tap from the message.",
     items: [
+      { t: "Telegram alerts, switched on", d: "The bot, account linking and alert delivery are already in the code. This demo runs without a bot token, so nothing is sent yet." },
       { t: "Telegram-first onboarding", d: "Link a wallet from the bot and exit through a Blink in the chat, without opening the dashboard." },
       { t: "Mobile web push", d: "Installable app with push notifications for warning and exit-now alerts." },
       { t: "Exit plans you pre-approve", d: "Partial and laddered exits you set up in advance. Still built unsigned and signed by you, every time. Never automatic." },

@@ -2,7 +2,7 @@
 
 **A real-time guardian for the long-tail Solana tokens you already hold.**
 Know what is happening to your tokens now, and what you would really get if you left now.
-Most tools check a token *before* you buy. Afterbuy watches it *after* you buy: live CoinGecko on-chain streams, deterministic detectors with visible thresholds, plain-language alerts (English or Bahasa Indonesia) on the dashboard and Telegram, and a one-tap Jupiter exit that you review and sign in your own wallet.
+Most tools check a token *before* you buy. Afterbuy watches it *after* you buy: live CoinGecko on-chain streams, deterministic detectors with visible thresholds, plain-language alerts (English or Bahasa Indonesia) on the dashboard, and a one-tap Jupiter exit that you review and sign in your own wallet.
 
 Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam Earn)
 
@@ -42,8 +42,8 @@ pnpm dev:web                   # open http://localhost:3000/replay and press Pla
 2. **Find what you hold.** SPL Token + Token-2022 balances via Solana RPC `getParsedTokenAccountsByOwner`, priced with CoinGecko, mapped to each token's top pools by liquidity. Stablecoins, SOL/LSTs, large caps (≥ $1B, toggle) and dust are skipped and shown with the reason.
 3. **Watch live.** The worker subscribes every watched pool to CoinGecko **OnchainPoolStats** over WebSocket, and adds **OnchainTrade** for pools in alert state to collect evidence trades.
 4. **Detect.** Five pure, unit-tested detectors run on every update. Each returns `{fired, severity, metrics, thresholds, evidenceRefs}` with the exact numbers used.
-5. **Alert.** Dashboard + Telegram. 2–4 sentences, every number traced to a stream message or REST response with its UTC time. An LLM may narrate, but a validator rejects any number not in the detector output and falls back to a deterministic template.
-6. **Exit.** Jupiter quote → review (expected out, minimum out, price impact, CoinGecko reference price and the quote's deviation from it, route, slippage) → unsigned transaction → you sign in your wallet → Solscan link, alert marked resolved. Also as a Solana Action (Blink) from Telegram.
+5. **Alert.** On the dashboard. Telegram delivery is built too, but the hosted demo has no bot connected; set `TELEGRAM_BOT_TOKEN` and `NEXT_PUBLIC_TELEGRAM_BOT` to turn it on. 2–4 sentences, every number traced to a stream message or REST response with its UTC time. An LLM may narrate, but a validator rejects any number not in the detector output and falls back to a deterministic template.
+6. **Exit.** Jupiter quote → review (expected out, minimum out, price impact, CoinGecko reference price and the quote's deviation from it, route, slippage) → unsigned transaction → you sign in your wallet → Solscan link, alert marked resolved. Also as a Solana Action (Blink).
 7. **Share.** Every alert has a public incident page with the chart, detector numbers, raw evidence and what the holder did (truncated wallet).
 8. **Public watch board.** `/live` runs the same streams and detectors on pools picked by a fixed rule, so anyone can see Afterbuy work without a wallet.
 9. **Scorecard.** Every public alert is measured an hour later and the result is published, good or bad.

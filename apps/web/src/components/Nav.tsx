@@ -7,7 +7,7 @@ const links = [
   ["/live", "Live", "Live"],
   ["/check", "Check a wallet", "Check"],
   ["/replay", "Replay", "Replay"],
-  ["/roadmap", "Roadmap", null],
+  ["/roadmap", "Roadmap", "Roadmap"],
 ] as const;
 
 export function Nav() {
@@ -17,9 +17,9 @@ export function Nav() {
       <nav className="shell flex h-16 items-center gap-3 sm:gap-8" aria-label="Main">
         <Link href="/" className="flex items-center gap-2.5 text-xl font-semibold tracking-[-0.035em]" aria-label="Afterbuy home">
           <LogoMark className="h-[22px] w-auto" />
-          <span className="hidden min-[430px]:inline">Afterbuy</span>
+          <span className="hidden min-[470px]:inline">Afterbuy</span>
         </Link>
-        <div className="flex h-full flex-1 items-center justify-center gap-4 text-sm sm:justify-start sm:gap-6">
+        <div className="flex h-full flex-1 items-center justify-center gap-3 text-[13px] sm:justify-start sm:gap-5 sm:text-sm md:gap-6">
           {links.map(([href, label, short]) => {
             const on = path === href;
             return (
@@ -27,7 +27,7 @@ export function Nav() {
                 key={href}
                 href={href}
                 aria-current={on ? "page" : undefined}
-                className={`h-full items-center border-b-2 pt-0.5 transition-colors ${short ? "flex" : "hidden md:flex"} ${on ? "border-flare text-fg" : "border-transparent text-muted hover:text-fg"}`}
+                className={`h-full items-center border-b-2 pt-0.5 transition-colors ${href === "/roadmap" ? "hidden min-[375px]:flex" : "flex"} ${on ? "border-flare text-fg" : "border-transparent text-muted hover:text-fg"}`}
               >
                 <span className="hidden sm:inline">{label}</span>
                 <span className="sm:hidden">{short}</span>
