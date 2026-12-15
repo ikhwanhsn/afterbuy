@@ -6,7 +6,7 @@ Most tools check a token *before* you buy. Afterbuy watches it *after* you buy: 
 
 Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam Earn)
 
-- Live demo, no wallet needed: https://afterbuy-rust.vercel.app/live
+- Live demo, no wallet needed: https://getafterbuy.vercel.app/live
 - Demo video (≤ 3 min): `[placeholder]`
 
 **For:** someone who holds small Solana tokens and cannot watch pools all day.
@@ -16,11 +16,11 @@ Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam
 
 ## For judges: 60 seconds, no wallet
 
-1. **[/live](https://afterbuy-rust.vercel.app/live)**: 40 real long-tail pools streaming from CoinGecko right now. Click any alert: you get the chart, each detector number next to its threshold, and the raw CoinGecko message behind it with its UTC time.
-2. **[/check](https://afterbuy-rust.vercel.app/check)**: paste any Solana wallet. See what its long-tail tokens are worth on paper, and what a live Jupiter quote says you would get if you sold now. Read-only, nothing stored.
-3. **[/live#scorecard](https://afterbuy-rust.vercel.app/live#scorecard)**: what the price did in the hour after every alert, next to ordinary moments in the same pools. Good or bad, it is published.
+1. **[/live](https://getafterbuy.vercel.app/live)**: 40 real long-tail pools streaming from CoinGecko right now. Click any alert: you get the chart, each detector number next to its threshold, and the raw CoinGecko message behind it with its UTC time.
+2. **[/check](https://getafterbuy.vercel.app/check)**: paste any Solana wallet. See what its long-tail tokens are worth on paper, and what a live Jupiter quote says you would get if you sold now. Read-only, nothing stored.
+3. **[/live#scorecard](https://getafterbuy.vercel.app/live#scorecard)**: what the price did in the hour after every alert, next to ordinary moments in the same pools. Good or bad, it is published.
 
-More time? **[/replay](https://afterbuy-rust.vercel.app/replay)** plays a recorded real incident through the same detectors in your browser. With a wallet, sign in on the home page (a message, no funds move), then **Exit** on a holding with 10%. Read the review before you sign. You can cancel in the wallet.
+More time? **[/replay](https://getafterbuy.vercel.app/replay)** plays a recorded real incident through the same detectors in your browser. With a wallet, sign in on the home page (a message, no funds move), then **Exit** on a holding with 10%. Read the review before you sign. You can cancel in the wallet.
 
 ### Run it locally without Docker or an API key
 
@@ -174,7 +174,7 @@ All windows are from the held token's perspective: if the token is the pool's qu
 
 ## Real usage
 
-Counters on [/roadmap](https://afterbuy-rust.vercel.app/roadmap) are read from the production database when the page loads. Public-board alerts and wallet alerts are both counted.
+Counters on [/roadmap](https://getafterbuy.vercel.app/roadmap) are read from the production database when the page loads. Public-board alerts and wallet alerts are both counted.
 
 ## Built during the hackathon
 
