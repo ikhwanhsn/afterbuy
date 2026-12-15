@@ -14,7 +14,7 @@ CoinGecko is the data core. The worker subscribes each holding's main pools to t
 **How does your project use Solana?**
 Sign-In With Solana (ed25519 message signature, single-use nonce), on-chain holdings via RPC for SPL Token and Token-2022, and a read-only check of any wallet against live exit quotes, and a real user-signed Jupiter swap: the server builds an unsigned v0 transaction, the user signs it in their wallet, and the signature is shown with a Solscan link. The same exit is exposed as a Solana Action (Blink) from Telegram alerts. Afterbuy never holds keys and never trades automatically.
 
-**Team X handles:** `[placeholder]`
+**Team X handles:** @Ikhwanhsn
 
 **API feedback (optional):** `[placeholder]`
 

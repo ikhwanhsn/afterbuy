@@ -7,7 +7,7 @@ Most tools check a token *before* you buy. Afterbuy watches it *after* you buy: 
 Track: **Long Tail: Trading & Financial Markets with Coingecko Data** (Superteam Earn)
 
 - Live demo, no wallet needed: https://getafterbuy.vercel.app/live
-- Demo video (≤ 3 min): `[placeholder]`
+- Demo video (≤ 3 min): https://x.com/Ikhwanhsn/status/2132856748788871579
 
 **For:** someone who holds small Solana tokens and cannot watch pools all day.
 **Not another pre-buy scanner:** it starts where those stop, and it publishes how its own alerts turned out.
